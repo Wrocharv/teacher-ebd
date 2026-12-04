@@ -135,6 +135,28 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 .modal .card.wide{max-width:1000px}
 .modal .card.wide>.row:first-child{position:sticky;top:-20px;background:var(--card);z-index:2;padding:10px 0;margin-top:-10px}
 @media print{header,.tabs,.btn,.steps{display:none}}
+.okmsg{color:#2f7a4f!important}
+.aceite{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin:2px 0 12px}
+.aceite input{width:auto;margin:3px 0 0}
+.faltam{background:#fff8e6;border:1px solid #ecd9a8;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.92rem}
+@media (max-width:640px){
+  main{padding:14px}
+  header{padding:14px}
+  header h1{font-size:1.25rem}
+  header h1 span{display:inline-block;margin-top:4px}
+  header .logo{width:40px;height:40px;font-size:16px;flex:0 0 auto}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -14px 12px;padding:6px 14px;gap:6px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-size:.86rem}
+  .plan,.plan tbody,.plan tr,.plan td{display:block;width:100%}
+  .plan tr:first-child{display:none}
+  .plan tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
+  .plan td{border:0;padding:2px 0}
+  table.adm,table.adm tbody,table.adm tr,table.adm td{display:block;width:100%}
+  table.adm tr:first-child{display:none}
+  table.adm tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
+  table.adm td{border:0;padding:3px 0}
+}
 </style>
 </head>
 <body>
@@ -147,7 +169,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
   <button data-v="minhas">📁 Minhas aulas</button>
   <button data-v="sala">👥 Sala dos Professores</button>
   <button data-v="admin" id="navAdmin" class="hidden">⚙️ Professores</button>
-  <span class="who"><span id="whoName"></span><button id="btnSenha">Trocar senha</button><button id="btnSair">Sair</button></span>
+  <span class="who"><span id="whoName"></span><button id="btnConta">Minha conta</button><button id="btnSair">Sair</button></span>
 </div></nav>
 
 <main class="wrap">
@@ -222,7 +244,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
   <section class="hidden" id="sec4">
     <div class="row" style="justify-content:space-between;margin-bottom:6px">
       <h2 id="lessonTitle" style="margin:0">Sua aula</h2>
-      <div class="row"><span id="saveState"></span><button class="btn sm sec" id="btnShare">📤 Compartilhar na Sala</button><button class="btn sm sec" id="copyAll">📋 Copiar tudo</button><button class="btn sm" id="present">▶ Apresentar slides</button></div>
+      <div class="row"><span id="saveState"></span><button class="btn sm hidden" id="btnFalta">🧩 Gerar o que falta</button><button class="btn sm sec" id="btnShare">📤 Compartilhar na Sala</button><button class="btn sm sec" id="copyAll">📋 Copiar tudo</button><button class="btn sm" id="present">▶ Apresentar slides</button></div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div id="panels"></div>
@@ -243,7 +265,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
       <div style="margin-top:12px"><label>Título</label><input type="text" id="pTitulo" maxlength="160" placeholder="Resumo em uma frase"></div>
       <div style="margin-top:12px"><label>Texto</label><textarea id="pTexto" maxlength="8000" placeholder="Escreva sua ideia, dúvida ou experiência…"></textarea></div>
       <p class="muted" id="pAulaInfo" style="display:none">📎 A aula completa (roteiro, slides, perguntas…) vai junto. Os outros professores poderão abrir e usar.</p>
-      <p class="muted" style="font-size:.82rem">Não cole o texto da revista aqui — compartilhe suas ideias e o material gerado.</p>
+      <p class="muted" style="font-size:.82rem">Não cole o texto da revista aqui — compartilhe suas ideias e o material gerado. <b>Não escreva nome de aluno nem dados pessoais</b> (telefone, endereço, situação de alguém).</p>
       <div class="row"><button class="btn" type="submit">Publicar</button><button class="btn sec" type="button" id="btnCancelPost">Cancelar</button></div>
     </form>
   </div>
@@ -266,7 +288,8 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 <div id="viewAdmin" class="hidden">
   <div class="card">
     <h2>⚙️ Professores cadastrados</h2>
-    <p class="muted">Para convidar um professor, envie o link do app e o <b>código de convite</b> (a senha que está no config.php).</p>
+    <p class="muted">Para convidar um professor, envie o link do app e o <b>código de convite da igreja dele</b> (fica no config.php, em "convites"). Cadastro novo aparece aqui como <b>⏳ Aguardando</b>: clique em <b>Aprovar</b> para liberar.</p>
+    <div id="admUso"></div>
     <div id="admList" style="overflow-x:auto"></div>
   </div>
   <div class="card">
@@ -294,14 +317,15 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
       <input type="email" id="lEmail" placeholder="Seu e-mail" autocomplete="email">
       <input type="password" id="lSenha" placeholder="Sua senha" autocomplete="current-password">
       <button class="btn" type="submit" style="width:100%;justify-content:center">Entrar</button>
-      <p class="muted" style="font-size:.82rem;margin:10px 0 0">Esqueceu a senha? Peça ao responsável para gerar uma nova.</p>
+      <p class="muted" style="font-size:.82rem;margin:10px 0 0">Esqueceu a senha? Peça ao responsável para gerar uma nova. · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
     </form>
     <form id="formCad" class="hidden">
       <input type="text" id="cNome" placeholder="Seu nome" autocomplete="name">
       <input type="text" id="cIgreja" placeholder="Sua igreja / congregação">
       <input type="email" id="cEmail" placeholder="Seu e-mail" autocomplete="email">
-      <input type="password" id="cSenha" placeholder="Crie uma senha (mín. 6 caracteres)" autocomplete="new-password">
-      <input type="text" id="cConvite" placeholder="Código de convite" autocomplete="off">
+      <input type="password" id="cSenha" placeholder="Crie uma senha (mín. 8 caracteres)" autocomplete="new-password">
+      <input type="text" id="cConvite" placeholder="Código de convite da sua igreja" autocomplete="off">
+      <label class="aceite"><input type="checkbox" id="cAceite"> <span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade e os Termos de Uso</a>.</span></label>
       <button class="btn" type="submit" style="width:100%;justify-content:center">Criar minha conta</button>
     </form>
     <p id="loginErr" style="color:#8a1c1c;font-size:.9rem;min-height:1.2em;margin:10px 0 0"></p>
@@ -322,7 +346,28 @@ let pages=[];        // texto por página
 let pdfDoc=null;let autoIAfeito=false;
 let lessons=[];      // {n, page}
 let lessonText="";let srcText=false;
-let data={A:null,B:null,C:null,D:null,N:{}};let currentAulaId=null,saveTimer=null;
+let data={A:null,B:null,C:null,S:null,D:null,N:{}};let currentAulaId=null,saveTimer=null,gerando=false;
+const PARTES=["A","B","C","S","D"];
+// Aula vinda do servidor (salva ou compartilhada) no formato atual.
+function normAula(a){
+  a=a||{};
+  const N=(a.N&&typeof a.N==="object"&&!Array.isArray(a.N))?a.N:{};   // [] vazio virava lista e as anotações sumiam
+  let C=a.C||null,S=a.S||null;
+  if(!S&&C&&Array.isArray(C.slides)&&C.slides.length)S={slides:C.slides};   // aulas antigas: slides dentro de C
+  if(C&&C.slides){C=Object.assign({},C);delete C.slides;if(!C.aplicacoes&&!C.perguntas&&!C.revisao&&!C.conclusao)C=null}
+  return {A:a.A||null,B:a.B||null,C,S,D:a.D||null,N};
+}
+// Volta o texto da revista e as opções guardadas junto com a aula (para o Assistente e o "Gerar o que falta").
+function restaurarFonte(T){
+  lessonText=(T&&typeof T.texto==="string")?T.texto:"";
+  const o=(T&&T.opcoes)||{};
+  ["editora","ano","trimestre","classe","duracao","nivel","linha","perfil"].forEach(id=>{if(o[id]!=null&&$("#"+id))$("#"+id).value=o[id]});
+}
+function fonteParaSalvar(){
+  if(!lessonText)return null;
+  const o={};["editora","ano","trimestre","classe","duracao","nivel","linha","perfil"].forEach(id=>o[id]=$("#"+id).value);
+  return {texto:lessonText,opcoes:o};
+}
 let sampleFn=null;
 let chatHist=[];
 
@@ -342,8 +387,8 @@ async function api(acao,body){
   if(!r.ok||j.error)throw {code:"server",message:j.error||"Erro no servidor."};
   return j;
 }
-async function callAI(messages,maxTokens){
-  const j=await api("ia",{messages,max_tokens:maxTokens||8000});
+async function callAI(messages,maxTokens,extra){
+  const j=await api("ia",Object.assign({messages,max_tokens:maxTokens||8000,tipo:"parte"},extra||{}));
   if(j.stop==="max_tokens")throw {code:"long",message:"A resposta ficou grande demais e veio cortada. Clique em Tentar de novo."};
   return j.text||"";
 }
@@ -354,6 +399,15 @@ function afterLogin(){
   $("#nav").classList.remove("hidden");
   $("#whoName").textContent=me.nome+(me.admin?" (admin)":"");
   $("#navAdmin").classList.toggle("hidden",!me.admin);
+  if(!me.aceite)pedirAceite();
+}
+function pedirAceite(){
+  if(document.getElementById("mAceite"))return;
+  const m=document.createElement("div");m.className="modal";m.id="mAceite";
+  m.innerHTML=`<div class="card"><h3>Privacidade e Termos de Uso</h3><p>Para continuar usando o TEACHER EBD, leia a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade e os Termos de Uso</a>.</p><p class="muted">Resumo: guardamos seu nome, e-mail, igreja e as aulas que você gera. O texto da lição é enviado à IA (Anthropic, nos EUA) só para preparar a aula. Não coloque dados de alunos. Você pode baixar seus dados ou excluir a conta em “Minha conta”.</p><div class="row"><button class="btn" id="mAok">Li e aceito</button><button class="btn sec" id="mAsair">Sair</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector("#mAok").onclick=async()=>{try{await api("aceitar_termos");me.aceite=true;m.remove();toast("Obrigado!")}catch(e){toast(e.message)}};
+  m.querySelector("#mAsair").onclick=async()=>{m.remove();try{await api("sair")}catch(e){}logoutLocal();showLogin("")};
 }
 function showLogin(msg){$("#login").style.display="flex";$("#loginErr").textContent=msg||""}
 document.querySelectorAll(".authtabs button").forEach(b=>b.onclick=()=>{
@@ -363,23 +417,37 @@ document.querySelectorAll(".authtabs button").forEach(b=>b.onclick=()=>{
   $("#loginErr").textContent="";
 });
 $("#formEntrar").onsubmit=async e=>{
-  e.preventDefault();$("#loginErr").textContent="Entrando…";
+  e.preventDefault();$("#loginErr").classList.remove("okmsg");$("#loginErr").textContent="Entrando…";
   try{const j=await api("entrar",{email:$("#lEmail").value,senha:$("#lSenha").value});setSession(j.token,j.usuario)}
   catch(err){$("#loginErr").textContent=err.message}
 };
 $("#formCad").onsubmit=async e=>{
   e.preventDefault();$("#loginErr").textContent="Criando conta…";
-  try{const j=await api("cadastrar",{nome:$("#cNome").value,igreja:$("#cIgreja").value,email:$("#cEmail").value,senha:$("#cSenha").value,convite:$("#cConvite").value});setSession(j.token,j.usuario);toast("Bem-vindo(a), "+j.usuario.nome+"!")}
+  $("#loginErr").classList.remove("okmsg");
+  if(!$("#cAceite").checked){$("#loginErr").textContent="Para criar a conta, marque que leu e aceita a Política de Privacidade.";return}
+  try{const j=await api("cadastrar",{nome:$("#cNome").value,igreja:$("#cIgreja").value,email:$("#cEmail").value,senha:$("#cSenha").value,convite:$("#cConvite").value,aceite:true});
+    if(j.pendente){document.querySelector('.authtabs button[data-a="entrar"]').click();$("#lEmail").value=$("#cEmail").value;$("#loginErr").classList.add("okmsg");$("#loginErr").textContent="✅ "+j.mensagem;return}
+    setSession(j.token,j.usuario);toast("Bem-vindo(a), "+j.usuario.nome+"!")}
   catch(err){$("#loginErr").textContent=err.message}
 };
 $("#btnSair").onclick=async()=>{try{await api("sair")}catch(e){}logoutLocal();showLogin("")};
-$("#btnSenha").onclick=()=>{
-  const box=document.createElement("div");
-  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px";
-  box.innerHTML='<form class="card" style="max-width:360px;width:100%;margin:0"><h3>Trocar senha</h3><input type="password" id="sA" placeholder="Senha atual" style="margin-bottom:10px"><input type="password" id="sN" placeholder="Nova senha (mín. 6)" style="margin-bottom:10px"><p id="sE" style="color:#8a1c1c;font-size:.9rem;min-height:1.2em"></p><div class="row"><button class="btn" type="submit">Salvar</button><button class="btn sec" type="button" id="sC">Cancelar</button></div></form>';
-  document.body.appendChild(box);
+$("#btnConta").onclick=()=>{
+  const box=modal(`<h3>Minha conta</h3><p class="muted" style="margin-top:0">${esc(me.nome)} · ${esc(me.email)}${me.igreja?" · "+esc(me.igreja):""}</p>
+    <h4 style="margin:14px 0 6px">Trocar senha</h4>
+    <form id="fSenha"><input type="password" id="sA" placeholder="Senha atual" style="margin-bottom:8px" autocomplete="current-password"><input type="password" id="sN" placeholder="Nova senha (mín. 8)" style="margin-bottom:8px" autocomplete="new-password"><button class="btn sm" type="submit">Salvar nova senha</button></form>
+    <h4 style="margin:18px 0 6px">Meus dados</h4>
+    <div class="row"><a class="btn sm sec" href="privacidade.html" target="_blank" rel="noopener">📄 Política de Privacidade</a><button class="btn sm sec" id="cExp">⬇️ Baixar meus dados</button></div>
+    <h4 style="margin:18px 0 6px;color:#8a1c1c">Excluir minha conta</h4>
+    <p class="muted" style="margin:0 0 8px">Apaga para sempre sua conta, suas aulas salvas, suas publicações e comentários. Não tem volta.</p>
+    <form id="fExc"><input type="password" id="eS" placeholder="Digite sua senha para confirmar" style="margin-bottom:8px" autocomplete="current-password"><button class="btn sm" type="submit" style="background:#8a1c1c">Excluir minha conta</button></form>
+    <p id="sE" style="color:#8a1c1c;font-size:.9rem;min-height:1.2em"></p>
+    <div class="row"><button class="btn sec" type="button" id="sC">Fechar</button></div>`);
   box.querySelector("#sC").onclick=()=>box.remove();
-  box.querySelector("form").onsubmit=async e=>{e.preventDefault();try{await api("trocar_senha",{atual:box.querySelector("#sA").value,nova:box.querySelector("#sN").value});box.remove();toast("Senha alterada!")}catch(err){box.querySelector("#sE").textContent=err.message}};
+  box.querySelector("#fSenha").onsubmit=async e=>{e.preventDefault();try{await api("trocar_senha",{atual:box.querySelector("#sA").value,nova:box.querySelector("#sN").value});box.remove();toast("Senha alterada!")}catch(err){box.querySelector("#sE").textContent=err.message}};
+  box.querySelector("#cExp").onclick=async()=>{try{const j=await api("conta_exportar");const u=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="meus-dados-teacher-ebd.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(err){box.querySelector("#sE").textContent=err.message}};
+  box.querySelector("#fExc").onsubmit=async e=>{e.preventDefault();const b=box.querySelector("#fExc button");
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tem certeza? Clique de novo para excluir";return}
+    try{await api("conta_excluir",{senha:box.querySelector("#eS").value});box.remove();logoutLocal();showLogin("Sua conta foi excluída.")}catch(err){box.querySelector("#sE").textContent=err.message;b.dataset.sure="";b.textContent="Excluir minha conta"}};
 };
 (async()=>{
   if(!token){showLogin("");return}
@@ -598,7 +666,7 @@ $("#btnIAlicoes").onclick=async()=>{
   try{
     const resumo=pages.map((t,i)=>`[p${i+1}] `+t.replace(/\s+/g," ").slice(0,220)).join("\n");
     const prompt=`Abaixo está o começo de cada página de uma revista de Escola Bíblica Dominical (${$("#editora").value||""} ${$("#trimestre").value} ${$("#ano").value||""}). Identifique em qual página COMEÇA cada lição (a página de abertura da lição, não o sumário/índice nem menções a outras lições). Responda SOMENTE com JSON: {"licoes":[{"n":1,"pagina":0}]} — só as lições que você conseguir identificar.\n\n${resumo}`.slice(0,110000);
-    const r=parseJSON(await callAI([{role:"user",content:prompt}],2000));
+    const r=parseJSON(await callAI([{role:"user",content:prompt}],2000,{tipo:"licoes"}));
     let n=0;arr(r.licoes).forEach(x=>{const l=lessons.find(y=>y.n===+x.n);const pg=+x.pagina;if(l&&pg>=1&&pg<=pages.length){l.page=pg;l.ok=true;n++}});
     lessons.sort((a,b)=>a.n-b.n);
     const hint=fillSelect(true);applyLesson();
@@ -627,10 +695,15 @@ REGRAS
 - Linguagem: português do Brasil, adequada à classe e à profundidade escolhidas.
 - Responda SOMENTE com JSON válido, sem texto antes ou depois, sem blocos de código.
 
-TEXTO DA LIÇÃO (extraído da revista):
+${lessonText?`TEXTO DA LIÇÃO (extraído da revista):
 """
 ${lessonText}
-"""`;
+"""`:`O TEXTO DA REVISTA NÃO ESTÁ DISPONÍVEL NESTA AULA. Use como fonte o material já preparado abaixo e não invente o conteúdo da revista:
+${materialResumo()}`}`;
+}
+function materialResumo(){
+  const A=data.A||{};
+  return JSON.stringify({titulo:A.titulo,texto_aureo:A.texto_aureo,verdade_pratica:A.verdade_pratica,leitura_biblica:A.leitura_biblica,objetivos:A.objetivos,topicos:A.topicos,contexto:A.contexto}).slice(0,20000);
 }
 
 const PROMPTS={
@@ -664,10 +737,13 @@ C:`Prepare os recursos de ensino para a aula. Retorne este JSON:
 "estudo_de_caso":{"titulo":"","situacao":"","perguntas":["..."]},
 "dinamica":{"nome":"","material":"","como_fazer":"","objetivo":"","tempo":""},
 "revisao":[{"p":"","opcoes":["a","b","c","d"],"correta":0}],
-"slides":[{"titulo":"","pontos":["frases curtas, até 5"],"ref":"referência bíblica se houver","nota":"o que o professor fala neste slide"}],
 "conclusao":"","desafio":"desafio espiritual da semana"}
-Faça de 10 a 14 slides: capa com tema, texto-chave, objetivos, contexto, um ou mais por tópico, aplicação, perguntas, conclusão e desafio. 3 perguntas de cada tipo e 5 de revisão.`
+Seja objetivo: 4 a 6 aplicações, 3 perguntas de cada tipo (respostas comentadas em até 3 frases) e 5 de revisão.`,
+S:`Prepare os slides para o professor apresentar na classe. Retorne este JSON:
+{"slides":[{"titulo":"","pontos":["frases curtas, até 5"],"ref":"referência bíblica se houver","nota":"o que o professor fala neste slide, em até 2 frases"}]}
+Faça de 10 a 14 slides: capa com tema, texto-chave, objetivos, contexto, um ou mais por tópico, aplicação, perguntas, conclusão e desafio da semana.`
 };
+const PARTE_NOME={A:"Roteiro e Contexto",B:"Escrituras",C:"Aplicação e Perguntas",S:"Slides",D:"Atlas, Linha do tempo e Cultura"};
 
 function parseJSON(t){
   t=String(t||"").replace(/```json|```/g,"").trim();
@@ -676,14 +752,17 @@ function parseJSON(t){
   return JSON.parse(t.slice(a,b+1));
 }
 async function ask(key){
-  const t=await callAI([{role:"user",content:ctx()+"\n\nTAREFA\n"+PROMPTS[key]}],10000);
-  return parseJSON(t);
+  let tarefa=PROMPTS[key];
+  if(key==="S"&&data.A)tarefa+=`\nUse a mesma estrutura do roteiro já preparado: título "${data.A.titulo||""}"; tópicos: ${arr(data.A.topicos).map(t=>t.titulo).join("; ")}.`;
+  const t=await callAI([{role:"user",content:ctx()+"\n\nTAREFA\n"+tarefa}],9000,{tipo:"parte",parte:key});
+  try{return parseJSON(t)}
+  catch(e){throw {code:"parse",message:"A resposta da IA veio incompleta ou fora do formato. Clique em “Tentar de novo”."}}
 }
 
 const TABS=[
  ["roteiro","📋 Roteiro","A"],["contexto","🏛️ Contexto","A"],["escrituras","📖 Escrituras","B"],["atlas","🗺️ Atlas","D"],
  ["tempo","⏳ Linha do tempo","D"],["cultura","🏺 Cultura","D"],["aplicacao","💡 Aplicação","C"],["perguntas","❓ Perguntas","C"],
- ["slides","🖥️ Slides","C"],["chat","💬 Assistente",null]
+ ["slides","🖥️ Slides","S"],["chat","💬 Assistente",null]
 ];
 function buildTabs(){
   $("#tabs").innerHTML=TABS.map(([id,l,k],i)=>`<button class="tab${i===0?" on":""}" data-t="${id}">${l}${k?`<span class="dot load" data-k="${k}"></span>`:""}</button>`).join("");
@@ -699,26 +778,57 @@ async function runPart(k){
   try{
     data[k]=await ask(k);
     setDot(k,"ok");render(k);
+    saveSoon();   // salva também quando vem do "Tentar de novo" / "Gerar o que falta"
   }catch(e){
     console.error(e);setDot(k,"");
     const msg=(e&&e.code&&e.message)?e.message:"Não consegui gerar esta parte (a resposta veio incompleta). Tente de novo.";
     TABS.filter(t=>t[2]===k).forEach(([id])=>$("#p-"+id).innerHTML=`<div class="err">${esc(msg)}</div><button class="btn sm" onclick="window.__retry('${k}')">Tentar de novo</button>`);
   }
+  atualizarFaltas();
 }
-window.__retry=k=>runPart(k);
+// Partes que faltam na aula aberta
+function faltando(){return PARTES.filter(k=>!data[k])}
+function atualizarFaltas(){
+  const f=faltando();
+  $("#btnFalta").classList.toggle("hidden",gerando||!f.length||!(data.A||data.B||data.C||data.S||data.D));
+}
+function painelFaltando(k,origem){
+  const semFonte=!lessonText||lessonText.length<200;
+  const txt=origem==="sala"?"Esta parte não veio na aula compartilhada.":"Esta parte não foi gerada.";
+  const dica=semFonte?'<p class="muted" style="font-size:.88rem">Esta aula foi salva sem o texto da revista. Para gerar, envie a revista (ou cole o texto da lição) na etapa 1, confira a lição na etapa 2 e depois clique em “Gerar esta parte”.</p>':"";
+  return `<div class="faltam">⚠️ ${txt} (${esc(PARTE_NOME[k])})</div>${dica}<button class="btn sm" onclick="window.__retry('${k}')">🧩 Gerar esta parte</button>`;
+}
+function precisaFonte(){
+  if(lessonText&&lessonText.length>=200)return false;
+  $("#sec1").scrollIntoView({behavior:"smooth"});
+  toast("Envie a revista ou cole o texto da lição (etapa 1) e escolha a lição. Depois volte e gere o que falta.");
+  return true;
+}
+window.__retry=k=>{if(gerando)return;if(precisaFonte())return;runPart(k)};
+$("#btnFalta").onclick=async()=>{
+  if(gerando||precisaFonte())return;
+  const f=faltando();if(!f.length)return;
+  gerando=true;atualizarFaltas();
+  if(f.includes("A"))await runPart("A");
+  await Promise.all(f.filter(k=>k!=="A").map(runPart));
+  gerando=false;atualizarFaltas();
+};
 
 $("#gerar").onclick=async()=>{
   if(!lessonText||lessonText.length<200){toast("Envie a revista e escolha a lição primeiro");return}
-  $("#gerar").disabled=true;$("#gerarMsg").textContent="Gerando os materiais…";
-  data={A:null,B:null,C:null,D:null,N:{}};chatHist=[];currentAulaId=null;$("#saveState").textContent="";
+  if(gerando)return;
+  gerando=true;$("#gerar").disabled=true;$("#gerarMsg").textContent="Gerando os materiais…";
+  data={A:null,B:null,C:null,S:null,D:null,N:{}};chatHist=[];currentAulaId=null;$("#saveState").textContent="";
   $("#sec4").classList.remove("hidden");setStep(4);buildTabs();
   $("#lessonTitle").textContent="Sua aula";
   $("#sec4").scrollIntoView({behavior:"smooth"});
-  // A primeiro (pede permissão uma vez), depois B e C juntos
+  // A primeiro; depois as outras 4 partes juntas (cada uma menor, para não cortar a resposta)
   await runPart("A");
-  await Promise.all([runPart("B"),runPart("C"),runPart("D")]);
-  $("#gerar").disabled=false;$("#gerarMsg").textContent="Pronto! Você pode mudar as opções e gerar de novo.";
-  if(data.A||data.C)saveAula();
+  await Promise.all([runPart("B"),runPart("C"),runPart("S"),runPart("D")]);
+  gerando=false;$("#gerar").disabled=false;
+  const f=faltando();
+  $("#gerarMsg").textContent=f.length?`Faltou: ${f.map(k=>PARTE_NOME[k]).join(", ")}. Use “Gerar o que falta”.`:"Pronto! Você pode mudar as opções e gerar de novo.";
+  atualizarFaltas();saveSoon();
 };
 
 // ---------- RENDER ----------
@@ -789,6 +899,9 @@ function renderCore(k){
       ${dn.nome?`<h3 class="sec-title">Dinâmica: ${esc(dn.nome)}</h3><div class="qa"><p><b>Objetivo:</b> ${esc(dn.objetivo)}</p><p><b>Material:</b> ${esc(dn.material)}</p><p><b>Tempo:</b> ${esc(dn.tempo)}</p><p><b>Como fazer:</b> ${esc(dn.como_fazer)}</p></div>`:""}
       <h3 class="sec-title">Questionário de revisão</h3>
       ${arr(d.revisao).map((x,i)=>`<div class="qa"><b>${i+1}. ${esc(x.p)}</b>${arr(x.opcoes).map((o,j)=>`<div>${"abcd"[j]}) ${esc(o)}</div>`).join("")}<details><summary>Ver resposta</summary>Letra ${"abcd"[+x.correta]||"?"}</details></div>`).join("")}`;
+  }
+  if(k==="S"){
+    const d=data.S;
     $("#p-slides").innerHTML=`<div class="row" style="justify-content:space-between"><h2>Slides (${arr(d.slides).length})</h2><div class="row"><button class="btn sm sec" onclick="window.__slideEdit(-1)">➕ Novo slide</button><button class="btn sm" onclick="window.__present(0)">▶ Apresentar em tela cheia</button></div></div>
       <p class="muted">Clique num slide para apresentar a partir dele. Use ✏️ para editar, ⬆️⬇️ para mudar a ordem e 🗑️ para apagar.</p>
       <div class="slides-grid">${arr(d.slides).map((s,i)=>`<div class="sl"><div class="thumb" onclick="window.__present(${i})"><h4>${esc(s.titulo)}</h4>${arr(s.pontos).slice(0,4).map(p=>`<div>• ${esc(p)}</div>`).join("")}<span class="n">${i+1}</span></div>
@@ -826,12 +939,12 @@ function renderAtlas(d){
 // ---------- SLIDES ----------
 let cur=0;
 function showSlide(){
-  const S=arr(data.C&&data.C.slides);if(!S.length)return;
+  const S=arr(data.S&&data.S.slides);if(!S.length)return;
   cur=Math.max(0,Math.min(S.length-1,cur));const s=S[cur];
   $("#slide").innerHTML=`<h2>${esc(s.titulo)}</h2><ul>${arr(s.pontos).map(p=>`<li>${esc(p)}</li>`).join("")}</ul>${s.ref?`<div class="ref">${esc(s.ref)}</div>`:""}`;
   $("#pnote").textContent=s.nota?"Nota: "+s.nota:"";$("#pNum").textContent=`${cur+1} / ${S.length}`;
 }
-window.__present=i=>{if(!data.C){toast("Os slides ainda estão sendo gerados");return}cur=i||0;$("#presenter").classList.add("on");showSlide();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+window.__present=i=>{if(!data.S||!arr(data.S.slides).length){toast("Os slides ainda não foram gerados");return}cur=i||0;$("#presenter").classList.add("on");showSlide();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 $("#present").onclick=()=>window.__present(0);
 $("#pNext").onclick=()=>{cur++;showSlide()};$("#pPrev").onclick=()=>{cur--;showSlide()};
 $("#pClose").onclick=closeP;$("#slide").onclick=()=>{cur++;showSlide()};
@@ -841,7 +954,7 @@ document.addEventListener("keydown",e=>{if(!$("#presenter").classList.contains("
 // ---------- CHAT ----------
 const CHIPS=["Explique melhor o segundo tópico","Qual a relação desta lição com o Antigo Testamento?","Como explicar este assunto para adolescentes?","Que exemplo atual posso usar?","Resuma a lição em 10 minutos","Prepare uma oração final"];
 function renderChat(){
-  $("#p-chat").innerHTML=`<h2>Assistente de ensino</h2><p class="muted">Pergunte qualquer coisa sobre esta lição. As respostas priorizam a revista.</p>
+  $("#p-chat").innerHTML=`<h2>Assistente de ensino</h2><p class="muted">Pergunte qualquer coisa sobre esta lição. As respostas priorizam a revista. Não escreva nome nem dados pessoais de alunos.</p>
     <div class="chips">${CHIPS.map(c=>`<button class="chip">${esc(c)}</button>`).join("")}</div>
     <div class="chat" id="chatBox"></div>
     <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="chatIn" placeholder="Digite sua pergunta…"><button class="btn" id="chatSend">Enviar</button></div>`;
@@ -860,7 +973,7 @@ async function sendChat(q){
   if(!hist.length)msgs.push({role:"user",content:sys+"\n\nPERGUNTA: "+q});
   else{msgs.push({role:"user",content:sys+"\n\nPERGUNTA: "+hist[0].q},{role:"assistant",content:hist[0].a});hist.slice(1).forEach(h=>{msgs.push({role:"user",content:h.q},{role:"assistant",content:h.a})});msgs.push({role:"user",content:q})}
   try{
-    const t=await callAI(msgs,2500);
+    const t=await callAI(msgs,2500,{tipo:"chat"});
     out.textContent=t;chatHist.push({q,a:t});
   }catch(e){out.textContent=(e&&e.message)||"Não consegui responder agora. Tente de novo."}
 }
@@ -929,9 +1042,10 @@ $("#feed").onclick=async e=>{
     b.textContent="Abrindo…";
     try{
       const j=await api("post_aula",{id});const a=j.aula||{};
-      data={A:a.A||null,B:a.B||null,C:a.C||null,D:a.D||null,N:a.N||{}};chatHist=[];lessonText="";currentAulaId=null;$("#saveState").textContent="Aula de outro professor — ao editar, uma cópia é salva em Minhas aulas.";
+      data=normAula(a);chatHist=[];lessonText="";currentAulaId=null;$("#saveState").textContent="Aula de outro professor — ao editar, uma cópia é salva em Minhas aulas.";
       showView("preparar");$("#sec4").classList.remove("hidden");setStep(4);buildTabs();
-      ["A","B","C","D"].forEach(k=>{if(data[k]){setDot(k,"ok");render(k)}else{setDot(k,"");TABS.filter(t=>t[2]===k).forEach(([tid])=>$("#p-"+tid).innerHTML='<p class="muted">Esta parte não veio na aula compartilhada.</p>')}});
+      PARTES.forEach(k=>{if(data[k]){setDot(k,"ok");render(k)}else{setDot(k,"");TABS.filter(t=>t[2]===k).forEach(([tid])=>$("#p-"+tid).innerHTML=painelFaltando(k,"sala"))}});
+      atualizarFaltas();
       setTimeout(()=>$("#sec4").scrollIntoView({behavior:"smooth"}),200);
       toast("Aula aberta! Você pode apresentar os slides.");
     }catch(err){toast(err.message)}
@@ -949,8 +1063,8 @@ async function loadComs(id,box){
   }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`}
 }
 $("#btnShare").onclick=()=>{
-  if(!data.A&&!data.C){toast("Gere a aula antes de compartilhar");return}
-  pendingAula={A:data.A,B:data.B,C:data.C,D:data.D,N:data.N||{}};
+  if(!data.A&&!data.C&&!data.S){toast("Gere a aula antes de compartilhar");return}
+  pendingAula={A:data.A,B:data.B,C:data.C,S:data.S,D:data.D,N:data.N||{}};   // sem o texto da revista
   const A=data.A||{};
   const resumo=["Objetivos:",...arr(A.objetivos).map(o=>"• "+o),"","Tópicos:",...arr(A.topicos).map((t,i)=>`${i+1}. ${t.titulo}`)].join("\n");
   showView("sala");
@@ -962,9 +1076,14 @@ async function loadAdmin(){
   $("#admList").innerHTML='<div class="loading"><div class="spinner"></div>Carregando…</div>';
   try{
     const j=await api("admin_usuarios");
+    const U=j.uso_ia;
+    if(U){const L=U.limites,fmt=n=>Number(n).toLocaleString("pt-BR");
+      $("#admUso").innerHTML=`<div class="box" style="margin-top:0"><b>Uso da IA</b> — hoje: ${fmt(U.hoje.pedidos)} de ${fmt(L.diario)} pedidos, ${fmt(U.hoje.tokens)} de ${fmt(L.tok_dia)} tokens${U.hoje.falhas?`, ${fmt(U.hoje.falhas)} falha(s) (não contam)`:""} · custo estimado US$ ${U.hoje.custo_usd.toFixed(2)}<br>
+        Este mês: ${fmt(U.mes.pedidos)} pedidos, ${fmt(U.mes.tokens)} de ${fmt(L.tok_mes)} tokens · custo estimado US$ ${U.mes.custo_usd.toFixed(2)}<br>
+        <span class="muted">Limite por professor: ${L.professor}/dia · administrador: ${L.admin}/dia. O custo é uma estimativa; o valor real está no painel da Anthropic.</span></div>`}
     $("#admList").innerHTML=`<table class="adm"><tr><th>Professor</th><th>Igreja</th><th>Publicações</th><th>Uso da IA (hoje / total)</th><th>Situação</th><th></th></tr>`+
-      j.usuarios.map(u=>`<tr><td><b>${esc(u.nome)}</b>${u.admin?' <span class="pill">admin</span>':""}<br><span class="muted">${esc(u.email)}</span></td><td>${esc(u.igreja||"")}</td><td>${u.posts}</td><td>${u.pedidos_hoje} / ${u.pedidos_total}</td><td>${u.ativo?"✅ Ativo":"⛔ Bloqueado"}</td>
-        <td>${u.id===me.id?'<span class="muted">você</span>':`<button class="btn sm sec" data-a="ativo" data-id="${u.id}" data-v="${u.ativo?0:1}">${u.ativo?"Bloquear":"Desbloquear"}</button> <button class="btn sm sec" data-a="senha" data-id="${u.id}">Nova senha</button>`}</td></tr>`).join("")+`</table>`;
+      j.usuarios.map(u=>`<tr><td><b>${esc(u.nome)}</b>${u.admin?' <span class="pill">admin</span>':""}<br><span class="muted">${esc(u.email)}</span></td><td>${esc(u.igreja||"")}</td><td>${u.posts}</td><td>${u.pedidos_hoje} / ${u.pedidos_total}</td><td>${u.ativo===2?"⏳ Aguardando aprovação":u.ativo?"✅ Ativo":"⛔ Bloqueado"}</td>
+        <td>${u.id===me.id?'<span class="muted">você</span>':u.ativo===2?`<button class="btn sm" data-a="ativo" data-id="${u.id}" data-v="1">Aprovar</button> <button class="btn sm sec" data-a="ativo" data-id="${u.id}" data-v="0">Recusar</button>`:`<button class="btn sm sec" data-a="ativo" data-id="${u.id}" data-v="${u.ativo?0:1}">${u.ativo?"Bloquear":"Desbloquear"}</button> <button class="btn sm sec" data-a="senha" data-id="${u.id}">Nova senha</button>`}</td></tr>`).join("")+`</table>`;
     $("#admList").querySelectorAll("button[data-a]").forEach(b=>b.onclick=async()=>{
       try{
         if(b.dataset.a==="ativo"){await api("admin_alterar",{id:+b.dataset.id,ativo:b.dataset.v==="1"});loadAdmin()}
@@ -985,7 +1104,7 @@ function decorate(id,k){
   t.querySelector('[data-x="nota"]').onclick=()=>{
     const m=modal(`<h3>Minhas anotações — ${esc((TABS.find(x=>x[0]===id)||[])[1]||"")}</h3><p class="muted">Escreva o que quiser acrescentar nesta parte: um exemplo, uma ilustração, um testemunho, uma pergunta extra…</p><textarea id="mN" style="min-height:180px">${esc(nota)}</textarea><div class="row" style="margin-top:10px"><button class="btn" id="mOk">Salvar</button><button class="btn sec" id="mX">Cancelar</button></div>`);
     m.querySelector("#mX").onclick=()=>m.remove();
-    m.querySelector("#mOk").onclick=()=>{data.N=data.N||{};data.N[id]=m.querySelector("#mN").value.trim();m.remove();render(k);saveSoon();toast("Anotação salva")};
+    m.querySelector("#mOk").onclick=()=>{if(!data.N||Array.isArray(data.N))data.N={};data.N[id]=m.querySelector("#mN").value.trim();m.remove();render(k);saveSoon();toast("Anotação salva")};
   };
   t.querySelector('[data-x="ia"]').onclick=()=>{
     const m=modal(`<h3>✨ Melhorar com IA</h3><p class="muted">Diga o que você quer mudar nesta parte. Exemplos: “acrescente um exemplo para jovens”, “simplifique a linguagem”, “faça mais 3 perguntas de debate”, “crie um slide sobre a oração”.</p><textarea id="mI" style="min-height:110px" placeholder="O que você quer mudar?"></textarea><p id="mE" class="muted"></p><div class="row"><button class="btn" id="mOk">Aplicar</button><button class="btn sec" id="mX">Cancelar</button></div>`);
@@ -995,7 +1114,7 @@ function decorate(id,k){
       const ok=m.querySelector("#mOk");ok.disabled=true;m.querySelector("#mE").textContent="A IA está ajustando… pode levar até 1 minuto.";
       try{
         const prompt=ctx()+`\n\nTAREFA\nEste é o material atual desta parte da aula, em JSON:\n${JSON.stringify(data[k])}\n\nPedido do professor: "${pedido}"\n\nAplique o pedido e devolva o JSON COMPLETO no MESMO formato (mesmas chaves), mantendo tudo o que não foi pedido para mudar.`;
-        const novo=parseJSON(await callAI([{role:"user",content:prompt}],10000));
+        const novo=parseJSON(await callAI([{role:"user",content:prompt}],9000,{tipo:"melhorar",parte:k}));
         data[k]=novo;m.remove();render(k);saveSoon();toast("Pronto! Parte atualizada.");
       }catch(e){ok.disabled=false;m.querySelector("#mE").textContent=(e&&e.message)||"Não consegui aplicar. Tente de novo."}
     };
@@ -1003,7 +1122,7 @@ function decorate(id,k){
   el.appendChild(t);
 }
 window.__slideEdit=(i,after)=>{
-  const S=data.C.slides=arr(data.C.slides);const s=i>=0?S[i]:{titulo:"",pontos:[],ref:"",nota:""};
+  data.S=data.S||{slides:[]};const S=data.S.slides=arr(data.S.slides);const s=i>=0?S[i]:{titulo:"",pontos:[],ref:"",nota:""};
   const m=modal(`<h3>${i>=0?"Editar slide "+(i+1):"Novo slide"}</h3>
     <label>Título</label><input type="text" id="sT" value="${esc(s.titulo)}">
     <label>Pontos (um por linha)</label><textarea id="sP" style="min-height:130px">${esc(arr(s.pontos).join("\n"))}</textarea>
@@ -1014,18 +1133,22 @@ window.__slideEdit=(i,after)=>{
   m.querySelector("#mOk").onclick=()=>{
     const ns={titulo:m.querySelector("#sT").value.trim()||"Sem título",pontos:m.querySelector("#sP").value.split("\n").map(x=>x.trim()).filter(Boolean),ref:m.querySelector("#sR").value.trim(),nota:m.querySelector("#sN").value.trim()};
     if(i>=0)S[i]=ns;else if(typeof after==="number")S.splice(after+1,0,ns);else S.push(ns);
-    m.remove();render("C");saveSoon();toast("Slide salvo");
+    m.remove();setDot("S","ok");render("S");saveSoon();toast("Slide salvo");atualizarFaltas();
   };
 };
-window.__slideMove=(i,d)=>{const S=arr(data.C.slides),j=i+d;if(j<0||j>=S.length)return;[S[i],S[j]]=[S[j],S[i]];render("C");saveSoon()};
-window.__slideDel=(i,b)=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Apagar?";return}data.C.slides.splice(i,1);render("C");saveSoon()};
+window.__slideMove=(i,d)=>{const S=arr(data.S&&data.S.slides),j=i+d;if(j<0||j>=S.length)return;[S[i],S[j]]=[S[j],S[i]];render("S");saveSoon()};
+window.__slideDel=(i,b)=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Apagar?";return}data.S.slides.splice(i,1);render("S");saveSoon()};
 
 // ---------- SALVAR / MINHAS AULAS ----------
 function saveSoon(){clearTimeout(saveTimer);$("#saveState").textContent="Salvando…";saveTimer=setTimeout(saveAula,1200)}
-async function saveAula(){
-  if(!me||!(data.A||data.C))return;
+let filaSalvar=Promise.resolve();
+function saveAula(){filaSalvar=filaSalvar.then(salvarAgora,salvarAgora);return filaSalvar}   // um de cada vez: não cria aula repetida
+async function salvarAgora(){
+  if(!me||!PARTES.some(k=>data[k]))return;
   try{
-    const j=await api("aula_salvar",{id:currentAulaId||0,titulo:(data.A&&data.A.titulo)||"Aula sem título",aula:{A:data.A,B:data.B,C:data.C,D:data.D,N:data.N||{}}});
+    const aula={A:data.A,B:data.B,C:data.C,S:data.S,D:data.D,N:(data.N&&!Array.isArray(data.N))?data.N:{}};
+    const T=fonteParaSalvar();if(T)aula.T=T;
+    const j=await api("aula_salvar",{id:currentAulaId||0,titulo:(data.A&&data.A.titulo)||"Aula sem título",aula});
     currentAulaId=j.id;$("#saveState").textContent="💾 Salvo em Minhas aulas";
   }catch(e){$("#saveState").textContent="⚠️ Não salvou: "+e.message}
 }
@@ -1039,9 +1162,10 @@ async function loadMinhas(){
       b.textContent="Abrindo…";
       try{
         const r=await api("aula_abrir",{id:+b.dataset.o});const a=r.aula||{};
-        data={A:a.A||null,B:a.B||null,C:a.C||null,D:a.D||null,N:a.N||{}};chatHist=[];lessonText="";currentAulaId=r.id;
+        data=normAula(a);chatHist=[];restaurarFonte(a.T);currentAulaId=r.id;
         showView("preparar");$("#sec4").classList.remove("hidden");setStep(4);buildTabs();
-        ["A","B","C","D"].forEach(k=>{if(data[k]){setDot(k,"ok");render(k)}else{setDot(k,"");TABS.filter(t=>t[2]===k).forEach(([tid])=>$("#p-"+tid).innerHTML='<p class="muted">Esta parte não foi gerada.</p>')}});
+        PARTES.forEach(k=>{if(data[k]){setDot(k,"ok");render(k)}else{setDot(k,"");TABS.filter(t=>t[2]===k).forEach(([tid])=>$("#p-"+tid).innerHTML=painelFaltando(k))}});
+        atualizarFaltas();
         $("#saveState").textContent="💾 Salvo em Minhas aulas";
         setTimeout(()=>$("#sec4").scrollIntoView({behavior:"smooth"}),200);
       }catch(e){toast(e.message);b.textContent="📖 Abrir"}

@@ -37,6 +37,8 @@ class ApiErro extends Exception {
     function __construct($status, $msg) { parent::__construct($msg); $this->status = $status; }
 }
 function erro($status, $msg) { throw new ApiErro($status, $msg); }
+require_once __DIR__ . '/seguranca.php';
+require_once __DIR__ . '/ia.php';
 function agora() { return gmdate('Y-m-d\TH:i:s\Z'); }
 function txt($v, $max) {
     $v = is_string($v) ? trim($v) : '';
@@ -87,12 +89,13 @@ function db() {
       CREATE INDEX IF NOT EXISTS idx_posts_criado ON posts(id DESC);
       CREATE INDEX IF NOT EXISTS idx_com_post ON comentarios(post_id);
     ");
+    migrarBanco($pdo);
     return $pdo;
 }
 
 function publicoUsuario($u) {
     return ['id' => (int)$u['id'], 'nome' => $u['nome'], 'email' => $u['email'],
-            'igreja' => $u['igreja'], 'admin' => (bool)$u['admin']];
+            'igreja' => $u['igreja'], 'admin' => (bool)$u['admin'], 'aceite' => !empty($u['aceite_termos'])];
 }
 
 function criarSessao($uid) {
@@ -194,22 +197,36 @@ case 'cadastrar': {
     $igreja = txt($in['igreja'] ?? '', 80);
     $senha = is_string($in['senha'] ?? null) ? $in['senha'] : '';
     $convite = is_string($in['convite'] ?? null) ? trim($in['convite']) : '';
+    $ip = 'ip:' . ipCliente(); $lim = limitesTentativa();
 
-    $ok = false;
-    foreach (codigosConvite($config) as $c) { if (hash_equals($c, $convite)) { $ok = true; break; } }
-    if (!$ok) { sleep(1); erro(403, 'Código de convite inválido. Peça o código ao responsável.'); }
+    exigirPoucasTentativas([['convite:' . ipCliente(), $lim['convite']], [$ip, $lim['por_ip']]]);
+    $cv = conferirConvite($config, $convite);
+    if (!$cv['ok']) {
+        registrarTentativa('convite:' . ipCliente()); registrarTentativa($ip);
+        sleep(1); erro(403, 'Código de convite inválido. Peça o código ao responsável.');
+    }
     if (mb_strlen($nome) < 2) erro(400, 'Digite seu nome.');
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) erro(400, 'E-mail inválido.');
-    if (strlen($senha) < 6) erro(400, 'A senha precisa ter pelo menos 6 caracteres.');
+    if (strlen($senha) < 8) erro(400, 'A senha precisa ter pelo menos 8 caracteres.');
+    if (empty($in['aceite'])) erro(400, 'Para criar a conta, leia e aceite a Política de Privacidade e os Termos de Uso.');
+    if ($cv['igreja']) $igreja = $cv['igreja'];   // convite da igreja define a igreja
 
+    $hash = password_hash($senha, PASSWORD_DEFAULT);   // calcula sempre (mesmo tempo de resposta)
     $existe = db()->prepare('SELECT id FROM usuarios WHERE email = ?');
     $existe->execute([$email]);
-    if ($existe->fetch()) erro(409, 'Já existe uma conta com este e-mail. Use "Entrar".');
-
-    $primeiro = (int)db()->query('SELECT COUNT(*) FROM usuarios')->fetchColumn() === 0;
-    $st = db()->prepare('INSERT INTO usuarios(nome, email, igreja, senha_hash, admin, ativo, criado) VALUES(?,?,?,?,?,1,?)');
-    $st->execute([$nome, $email, $igreja, password_hash($senha, PASSWORD_DEFAULT), $primeiro ? 1 : 0, agora()]);
+    $aprovar = precisaAprovacao($config);
+    $neutra = ['pendente' => true, 'mensagem' => 'Cadastro recebido. Assim que o responsável aprovar, você poderá entrar com seu e-mail e senha. Se você já tinha conta, use "Entrar".'];
+    if ($existe->fetch()) {
+        if ($aprovar) return $neutra;   // não revela se o e-mail já tem conta
+        erro(400, 'Não foi possível criar a conta com estes dados. Se você já tem conta, use "Entrar".');
+    }
+    // Ninguém vira administrador sozinho: só os e-mails da lista 'admins' do config.php.
+    $admin = emailEhAdminConfig($config, $email) ? 1 : 0;
+    $ativo = ($aprovar && !$admin) ? 2 : 1;   // 2 = aguardando aprovação
+    $st = db()->prepare('INSERT INTO usuarios(nome, email, igreja, senha_hash, admin, ativo, criado, aceite_termos, aceite_versao) VALUES(?,?,?,?,?,?,?,?,?)');
+    $st->execute([$nome, $email, $igreja, $hash, $admin, $ativo, agora(), agora(), VERSAO_TERMOS]);
     $uid = (int)db()->lastInsertId();
+    if ($ativo === 2) return $neutra;
     $u = db()->query('SELECT * FROM usuarios WHERE id = ' . $uid)->fetch();
     return ['token' => criarSessao($uid), 'usuario' => publicoUsuario($u)];
 }
@@ -217,11 +234,23 @@ case 'cadastrar': {
 case 'entrar': {
     $email = mb_strtolower(txt($in['email'] ?? '', 120));
     $senha = is_string($in['senha'] ?? null) ? $in['senha'] : '';
+    $lim = limitesTentativa();
+    $kEmail = 'email:' . $email; $kIp = 'ip:' . ipCliente();
+    exigirPoucasTentativas([[$kEmail, $lim['por_email']], [$kIp, $lim['por_ip']]]);
     $st = db()->prepare('SELECT * FROM usuarios WHERE email = ?');
     $st->execute([$email]);
     $u = $st->fetch();
-    if (!$u || !password_verify($senha, $u['senha_hash'])) { sleep(1); erro(401, 'E-mail ou senha incorretos.'); }
+    if (!$u || !password_verify($senha, $u['senha_hash'])) {
+        registrarTentativa($kEmail); registrarTentativa($kIp);
+        sleep(1); erro(401, 'E-mail ou senha incorretos.');
+    }
+    limparTentativas($kEmail);
+    if ((int)$u['ativo'] === 2) erro(403, 'Sua conta está aguardando a aprovação do responsável.');
     if ((int)$u['ativo'] !== 1) erro(403, 'Sua conta está bloqueada. Fale com o responsável.');
+    if (!(int)$u['admin'] && emailEhAdminConfig($config, $u['email'])) {
+        db()->prepare('UPDATE usuarios SET admin = 1 WHERE id = ?')->execute([$u['id']]);
+        $u['admin'] = 1;
+    }
     return ['token' => criarSessao((int)$u['id']), 'usuario' => publicoUsuario($u)];
 }
 
@@ -241,8 +270,10 @@ case 'trocar_senha': {
     $atual = is_string($in['atual'] ?? null) ? $in['atual'] : '';
     $nova = is_string($in['nova'] ?? null) ? $in['nova'] : '';
     if (!password_verify($atual, $u['senha_hash'])) erro(401, 'Senha atual incorreta.');
-    if (strlen($nova) < 6) erro(400, 'A nova senha precisa ter pelo menos 6 caracteres.');
+    if (strlen($nova) < 8) erro(400, 'A nova senha precisa ter pelo menos 8 caracteres.');
     db()->prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?')->execute([password_hash($nova, PASSWORD_DEFAULT), $u['id']]);
+    // sai dos outros aparelhos (mantém só esta sessão)
+    db()->prepare('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?')->execute([$u['id'], hash('sha256', $_SERVER['HTTP_X_TOKEN'] ?? '')]);
     return ['ok' => true];
 }
 
@@ -291,11 +322,12 @@ case 'post_criar': {
     if ($titulo === '' && $texto === '') erro(400, 'Escreva um título ou um texto.');
     $aula = null;
     if (isset($in['aula']) && is_array($in['aula'])) {
+        unset($in['aula']['T']);   // o texto da revista nunca vai para a Sala
         $aula = json_encode($in['aula'], JSON_UNESCAPED_UNICODE);
         if (strlen($aula) > 600000) erro(400, 'A aula é grande demais para compartilhar.');
     }
     $hoje = db()->prepare("SELECT COUNT(*) FROM posts WHERE usuario_id = ? AND criado >= ?");
-    $hoje->execute([$u['id'], gmdate('Y-m-d\T00:00:00\Z')]);
+    $hoje->execute([$u['id'], gmdate('Y-m-d\TH:i:s\Z', strtotime('today'))]);   // meia-noite de Brasília
     if ((int)$hoje->fetchColumn() >= 40) erro(429, 'Limite de publicações de hoje atingido.');
     $st = db()->prepare('INSERT INTO posts(usuario_id, licao, tipo, titulo, texto, aula, criado) VALUES(?,?,?,?,?,?,?)');
     $st->execute([$u['id'], $licao, $tipo, $titulo, $texto, $aula, agora()]);
@@ -384,7 +416,10 @@ case 'aula_salvar': {
     $id = (int)($in['id'] ?? 0);
     $titulo = txt($in['titulo'] ?? '', 160);
     if (!isset($in['aula']) || !is_array($in['aula'])) erro(400, 'Nada para salvar.');
-    $dados = json_encode($in['aula'], JSON_UNESCAPED_UNICODE);
+    $aulaIn = $in['aula'];
+    // anotações sempre como objeto {aba: texto} (lista vazia virava [] e as anotações sumiam)
+    $aulaIn['N'] = (object)(is_array($aulaIn['N'] ?? null) ? $aulaIn['N'] : []);
+    $dados = json_encode($aulaIn, JSON_UNESCAPED_UNICODE);
     if (strlen($dados) > 800000) erro(400, 'A aula é grande demais para salvar.');
     if ($id > 0) {
         $st = db()->prepare('UPDATE aulas SET titulo = ?, dados = ?, atualizado = ? WHERE id = ? AND usuario_id = ?');
@@ -426,7 +461,7 @@ case 'aula_apagar': {
 case 'admin_usuarios': {
     $u = usuarioAtual(); exigirAdmin($u);
     $hoje = date('Y-m-d');
-    $st = db()->prepare('SELECT u.id, u.nome, u.email, u.igreja, u.admin, u.ativo, u.criado,
+    $st = db()->prepare('SELECT u.id, u.nome, u.email, u.igreja, u.admin, u.ativo, u.criado, u.aceite_termos,
         (SELECT COUNT(*) FROM posts p WHERE p.usuario_id = u.id) AS posts,
         (SELECT COALESCE(SUM(n),0) FROM uso s WHERE s.usuario_id = u.id) AS pedidos_total,
         (SELECT COALESCE(SUM(n),0) FROM uso s WHERE s.usuario_id = u.id AND s.dia = ?) AS pedidos_hoje
@@ -436,7 +471,7 @@ case 'admin_usuarios': {
         foreach (['id','admin','ativo','posts','pedidos_total','pedidos_hoje'] as $k) $r[$k] = (int)$r[$k];
         return $r;
     }, $st->fetchAll());
-    return ['usuarios' => $lista];
+    return ['usuarios' => $lista, 'uso_ia' => iaResumoUso()];
 }
 
 case 'admin_alterar': {
@@ -444,7 +479,7 @@ case 'admin_alterar': {
     $id = (int)($in['id'] ?? 0);
     if ($id === (int)$u['id']) erro(400, 'Você não pode alterar a sua própria conta aqui.');
     if (isset($in['ativo'])) {
-        db()->prepare('UPDATE usuarios SET ativo = ? WHERE id = ?')->execute([$in['ativo'] ? 1 : 0, $id]);
+        db()->prepare('UPDATE usuarios SET ativo = ? WHERE id = ?')->execute([$in['ativo'] ? 1 : 0, $id]);   // aprovar = ativar
         if (!$in['ativo']) db()->prepare('DELETE FROM sessoes WHERE usuario_id = ?')->execute([$id]);
     }
     if (isset($in['admin'])) db()->prepare('UPDATE usuarios SET admin = ? WHERE id = ?')->execute([$in['admin'] ? 1 : 0, $id]);
@@ -462,69 +497,57 @@ case 'admin_nova_senha': {
 
 // ----- IA -----
 case 'ia': {
+    return iaPedido(usuarioAtual(), $in);
+}
+
+// ----- Minha conta (LGPD) -----
+case 'aceitar_termos': {
     $u = usuarioAtual();
-    if (empty($config['chave_ia']) || strpos($config['chave_ia'], 'COLE_AQUI') !== false) {
-        erro(500, 'A chave da IA ainda não foi configurada no arquivo config.php.');
-    }
-    $hoje = date('Y-m-d');
-    $total = db()->prepare('SELECT COALESCE(SUM(n),0) FROM uso WHERE dia = ?');
-    $total->execute([$hoje]);
-    if ((int)$total->fetchColumn() >= (int)($config['limite_diario'] ?? 60)) {
-        erro(429, 'O limite de uso de hoje do app foi atingido. Tente amanhã.');
-    }
-    $meu = db()->prepare('SELECT COALESCE(n,0) FROM uso WHERE dia = ? AND usuario_id = ?');
-    $meu->execute([$hoje, $u['id']]);
-    $limiteProf = (int)($config['limite_por_professor'] ?? 25);
-    if ((int)$meu->fetchColumn() >= $limiteProf && !(int)$u['admin']) {
-        erro(429, 'Você atingiu o seu limite de uso de hoje. Tente amanhã.');
-    }
-    db()->prepare('INSERT INTO uso(dia, usuario_id, n) VALUES(?,?,1)
-                   ON CONFLICT(dia, usuario_id) DO UPDATE SET n = n + 1')->execute([$hoje, $u['id']]);
+    db()->prepare('UPDATE usuarios SET aceite_termos = ?, aceite_versao = ? WHERE id = ?')->execute([agora(), VERSAO_TERMOS, $u['id']]);
+    return ['ok' => true];
+}
 
-    $mensagens = $in['messages'] ?? null;
-    if (!is_array($mensagens) || count($mensagens) === 0 || count($mensagens) > 30) erro(400, 'Pedido inválido.');
-    $total = 0; $limpas = [];
-    foreach ($mensagens as $m) {
-        $papel = $m['role'] ?? ''; $texto = $m['content'] ?? '';
-        if (!in_array($papel, ['user', 'assistant'], true) || !is_string($texto)) erro(400, 'Pedido inválido.');
-        $total += mb_strlen($texto);
-        $limpas[] = ['role' => $papel, 'content' => $texto];
-    }
-    if ($total > 120000) erro(400, 'O texto da lição é grande demais. Escolha menos páginas.');
-    $maxTokens = min(12000, max(500, (int)($in['max_tokens'] ?? 8000)));
+case 'conta_exportar': {
+    $u = usuarioAtual();
+    $q = function ($sql) use ($u) { $st = db()->prepare($sql); $st->execute([$u['id']]); return $st->fetchAll(); };
+    $aulas = array_map(function ($r) { $r['dados'] = json_decode($r['dados'], true); return $r; },
+        $q('SELECT id, titulo, dados, criado, atualizado FROM aulas WHERE usuario_id = ?'));
+    return ['exportado_em' => agora(),
+        'conta' => ['nome' => $u['nome'], 'email' => $u['email'], 'igreja' => $u['igreja'], 'criado' => $u['criado'],
+                    'aceite_termos' => $u['aceite_termos'] ?? null, 'aceite_versao' => $u['aceite_versao'] ?? null],
+        'publicacoes' => $q('SELECT id, licao, tipo, titulo, texto, criado FROM posts WHERE usuario_id = ?'),
+        'comentarios' => $q('SELECT id, post_id, texto, criado FROM comentarios WHERE usuario_id = ?'),
+        'aulas' => $aulas,
+        'uso_ia' => $q('SELECT dia, n AS pedidos FROM uso WHERE usuario_id = ?')];
+}
 
-    $ch = curl_init('https://api.anthropic.com/v1/messages');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 280, CURLOPT_CONNECTTIMEOUT => 15,
-        CURLOPT_HTTPHEADER => [
-            'Content-Type: application/json',
-            'x-api-key: ' . $config['chave_ia'],
-            'anthropic-version: 2023-06-01',
-        ],
-        CURLOPT_POSTFIELDS => json_encode([
-            'model' => $config['modelo'] ?? 'claude-sonnet-5-5',
-            'max_tokens' => $maxTokens,
-            'messages' => $limpas,
-        ], JSON_UNESCAPED_UNICODE),
-    ]);
-    $resposta = curl_exec($ch);
-    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $erroCurl = curl_error($ch);
-    curl_close($ch);
-    if ($resposta === false) erro(502, 'Não consegui falar com a IA: ' . $erroCurl);
-    $dados = json_decode($resposta, true);
-    if ($status !== 200) {
-        $msg = $dados['error']['message'] ?? 'Erro desconhecido.';
-        if ($status === 401) $msg = 'A chave da IA no config.php está errada.';
-        if ($status === 429) $msg = 'Muitos pedidos à IA agora. Aguarde um minuto.';
-        if ($status === 529) $msg = 'A IA está sobrecarregada. Tente em alguns minutos.';
-        if ($status === 400 && stripos($msg, 'credit') !== false) $msg = 'Acabaram os créditos da IA. Recarregue no painel da Anthropic.';
-        erro($status === 429 ? 429 : 502, $msg);
+case 'conta_excluir': {
+    $u = usuarioAtual();
+    if (!empty($GLOBALS['NIVEL_CHAVE'])) erro(403, 'Esta ação não está disponível por chave de API.');
+    $senha = is_string($in['senha'] ?? null) ? $in['senha'] : '';
+    if (!password_verify($senha, $u['senha_hash'])) { sleep(1); erro(401, 'Senha incorreta.'); }
+    if ((int)$u['admin']) {
+        $outros = (int)db()->query('SELECT COUNT(*) FROM usuarios WHERE admin = 1 AND ativo = 1 AND id <> ' . (int)$u['id'])->fetchColumn();
+        if ($outros === 0) erro(400, 'Você é o único administrador. Passe a administração para outro professor antes de excluir a conta.');
     }
-    $texto = '';
-    foreach (($dados['content'] ?? []) as $b) { if (($b['type'] ?? '') === 'text') $texto .= $b['text']; }
-    return ['text' => $texto, 'stop' => $dados['stop_reason'] ?? null];
+    $id = (int)$u['id']; $pdo = db();
+    $pdo->exec('BEGIN');
+    try {
+        $pdo->prepare('DELETE FROM comentarios WHERE post_id IN (SELECT id FROM posts WHERE usuario_id = ?)')->execute([$id]);
+        $pdo->prepare('DELETE FROM curtidas WHERE post_id IN (SELECT id FROM posts WHERE usuario_id = ?)')->execute([$id]);
+        // o uso da IA continua contando no limite do dia, mas sem ligação com a pessoa
+        $pdo->prepare('INSERT INTO uso(dia, usuario_id, n, tok_in, tok_out, falhas)
+            SELECT dia, 0, n, tok_in, tok_out, falhas FROM uso WHERE usuario_id = ? AND true
+            ON CONFLICT(dia, usuario_id) DO UPDATE SET n = n + excluded.n, tok_in = tok_in + excluded.tok_in,
+            tok_out = tok_out + excluded.tok_out, falhas = falhas + excluded.falhas')->execute([$id]);
+        foreach (['comentarios', 'curtidas', 'posts', 'aulas', 'sessoes', 'api_chaves', 'uso'] as $t) {
+            $pdo->prepare("DELETE FROM $t WHERE usuario_id = ?")->execute([$id]);
+        }
+        $pdo->prepare('DELETE FROM tentativas WHERE chave = ?')->execute(['email:' . $u['email']]);
+        $pdo->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$id]);
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) { $pdo->exec('ROLLBACK'); throw $e; }
+    return ['ok' => true];
 }
 
 // ----- Chaves de API (só pelo app, com login de administrador) -----

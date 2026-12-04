@@ -1,5 +1,8 @@
-# Protege a configuração, os dados e a pasta do Git
-<FilesMatch "^(config|config\.exemplo|core)\.php$">
+# Protege a configuração, os dados, os arquivos internos e a pasta do Git
+<FilesMatch "^(config|config\.exemplo|core|seguranca|ia|backup)\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(md|sqlite|sqlite-wal|sqlite-shm|log)$">
   Require all denied
 </FilesMatch>
 <IfModule mod_rewrite.c>
@@ -12,9 +15,17 @@
 RedirectMatch 404 /\.git
 Options -Indexes
 
-# Sempre buscar a versão mais nova do app (evita cópia antiga em cache)
 <IfModule mod_headers.c>
+  # Sempre buscar a versão mais nova do app (evita cópia antiga em cache)
   <FilesMatch "\.(html|php)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
+  # Cabeçalhos de segurança
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header unset X-Powered-By
+  Header always unset X-Powered-By
 </IfModule>
