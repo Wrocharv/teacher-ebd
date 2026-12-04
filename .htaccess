@@ -1,9 +1,11 @@
 # Protege a configuração, os dados e a pasta do Git
-<Files "config.php">
+<FilesMatch "^(config|config\.exemplo|core)\.php$">
   Require all denied
-</Files>
+</FilesMatch>
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Repassa o cabeçalho Authorization para o PHP (chaves de API)
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
   RewriteRule ^dados/ - [F,L]
   RewriteRule (^|/)\.git - [F,L]
 </IfModule>

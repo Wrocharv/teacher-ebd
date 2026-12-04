@@ -269,6 +269,19 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
     <p class="muted">Para convidar um professor, envie o link do app e o <b>código de convite</b> (a senha que está no config.php).</p>
     <div id="admList" style="overflow-x:auto"></div>
   </div>
+  <div class="card">
+    <h2>🔑 Chaves de API e conexão MCP</h2>
+    <p class="muted">Crie chaves para conectar o TEACHER EBD a outros sistemas ou ao <b>Claude</b> (conector MCP). Cada chave tem um nível:
+      <b>Leitura</b> (ver publicações, comentários e aulas), <b>Escrita</b> (também publicar, comentar, salvar e apagar aulas) ou
+      <b>Administrador</b> (também ver, bloquear e gerar senha para professores).</p>
+    <form id="formChave" class="row" style="margin:10px 0">
+      <input type="text" id="kNome" placeholder="Nome da chave (ex.: Claude no meu computador)" style="flex:2;min-width:220px">
+      <select id="kNivel" style="flex:1;min-width:160px"><option value="leitura">👁️ Leitura</option><option value="escrita">✏️ Escrita</option><option value="admin">🛡️ Administrador</option></select>
+      <button class="btn" type="submit">Criar chave</button>
+    </form>
+    <div id="kNova"></div>
+    <div id="kList" style="overflow-x:auto"></div>
+  </div>
 </div>
 </main>
 
@@ -382,7 +395,7 @@ function showView(v){
   $("#viewMinhas").classList.toggle("hidden",v!=="minhas");
   if(v==="minhas")loadMinhas();
   if(v==="sala")loadFeed(true);
-  if(v==="admin")loadAdmin();
+  if(v==="admin"){loadAdmin();loadChaves();$("#kNova").innerHTML=""}
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("#nav button[data-v]").forEach(b=>b.onclick=()=>showView(b.dataset.v));
@@ -1039,6 +1052,38 @@ async function loadMinhas(){
     });
   }catch(e){$("#minhasList").innerHTML=`<div class="err">${esc(e.message)}</div>`}
 }
+
+// ---------- CHAVES DE API ----------
+const NIVEL_TXT={leitura:"👁️ Leitura",escrita:"✏️ Escrita",admin:"🛡️ Administrador"};
+async function loadChaves(){
+  try{
+    const j=await api("chaves_listar");
+    $("#kList").innerHTML=j.chaves.length?`<table class="adm"><tr><th>Nome</th><th>Nível</th><th>Começa com</th><th>Criada</th><th>Último uso</th><th></th></tr>`+
+      j.chaves.map(c=>`<tr style="${c.revogada?"opacity:.5":""}"><td>${esc(c.nome)}</td><td>${NIVEL_TXT[c.nivel]||esc(c.nivel)}</td><td><code>${esc(c.prefixo)}…</code></td><td>${esc(quando(c.criado))}</td><td>${c.ultimo_uso?esc(quando(c.ultimo_uso)):"—"}</td>
+        <td>${c.revogada?"Revogada":`<button class="btn sm sec" data-rev="${c.id}">Revogar</button>`}</td></tr>`).join("")+`</table>`:'<p class="muted">Nenhuma chave criada ainda.</p>';
+    $("#kList").querySelectorAll("[data-rev]").forEach(b=>b.onclick=async()=>{
+      if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmar revogação";return}
+      try{await api("chave_revogar",{id:+b.dataset.rev});toast("Chave revogada");loadChaves()}catch(e){toast(e.message)}
+    });
+  }catch(e){$("#kList").innerHTML=`<div class="err">${esc(e.message)}</div>`}
+}
+$("#formChave").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const r=await api("chave_criar",{nome:$("#kNome").value,nivel:$("#kNivel").value});
+    const base=location.origin+location.pathname.replace(/[^/]*$/,"");
+    const mcp=`${base}mcp.php?chave=${r.token}`;
+    $("#kNova").innerHTML=`<div class="box"><b>✅ Chave criada: ${esc(r.nome)} (${NIVEL_TXT[r.nivel]})</b><br>
+      <span style="color:#8a1c1c"><b>Copie agora — ela não aparece de novo.</b> Não mande para ninguém.</span>
+      <div style="margin-top:10px"><label>Endereço do conector MCP (cole no Claude: Configurações → Conectores → Adicionar conector personalizado)</label>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" readonly value="${esc(mcp)}" id="kMcp"><button class="btn sm" type="button" data-cp="kMcp">Copiar</button></div></div>
+      <div style="margin-top:10px"><label>Chave para a API (cabeçalho Authorization: Bearer …)</label>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" readonly value="${esc(r.token)}" id="kTok"><button class="btn sm" type="button" data-cp="kTok">Copiar</button></div></div>
+      <p class="muted" style="font-size:.82rem;margin:8px 0 0">API: POST ${esc(base)}api.php?acao=posts (corpo JSON). MCP: ${esc(base)}mcp.php</p></div>`;
+    $("#kNova").querySelectorAll("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($("#"+b.dataset.cp).value);toast("Copiado!")}catch(_){$("#"+b.dataset.cp).select();toast("Selecionado — use Cmd+C")}});
+    $("#kNome").value="";loadChaves();
+  }catch(err){toast(err.message)}
+};
 
 // ---------- COPIAR ----------
 $("#copyAll").onclick=async()=>{
