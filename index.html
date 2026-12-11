@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4ea8">
 <title>TEACHER EBD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,14 +13,17 @@
 <style>
 :root{
   --bg:#f6f2ea; --card:#fffdf8; --ink:#1f2a37; --muted:#6b7280; --line:#e6dfd2;
-  --brand:#7a1f2b; --brand2:#a8323f; --gold:#b8892d; --soft:#f3e7d3; --ok:#2f7a4f;
+  --brand:#1d4ea8; --brand2:#2a62c9; --gold:#b8892d; --soft:#e3ebf9; --ok:#2f7a4f;
+  --brand-dark:#173f8a; --brand-deep:#0b1d42; --nav-ink:#dbe6fb; --overlay:rgba(11,29,66,.94);
+  /* Opcao 2 (azul marinho): --brand:#1c2e5c; --brand2:#2b4580; --soft:#e4e9f3; --brand-dark:#121f42;
+     --brand-deep:#0a1329; --nav-ink:#dfe6f5; --overlay:rgba(10,19,41,.94); theme-color #1c2e5c (aqui e em privacidade.html) */
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.55}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.2;margin:0 0 .5rem}
 header{background:var(--brand);color:#fff;padding:22px 20px}
 header .wrap{display:flex;align-items:center;gap:14px}
-header .logo{width:46px;height:46px;border-radius:12px;background:var(--gold);display:grid;place-items:center;font-family:Fraunces,serif;font-weight:700;font-size:20px;color:var(--brand)}
+header .logo{width:46px;height:46px;border-radius:12px;background:var(--gold);display:grid;place-items:center;font-family:Fraunces,serif;font-weight:700;font-size:20px;color:var(--brand-deep)}
 header h1{font-size:1.6rem;margin:0}
 header p{margin:2px 0 0;opacity:.85;font-size:.95rem}
 .wrap{max-width:1080px;margin:0 auto}
@@ -74,7 +78,7 @@ ul.clean{padding-left:20px;margin:6px 0}
 .thumb{aspect-ratio:16/9;background:var(--brand);color:#fff;border-radius:10px;padding:12px;overflow:hidden;cursor:pointer;font-size:.72rem;position:relative}
 .thumb h4{font-family:Fraunces,serif;font-size:.95rem;margin:0 0 6px;color:#f3d796}
 .thumb .n{position:absolute;right:8px;bottom:6px;opacity:.6}
-#presenter{position:fixed;inset:0;background:#2a0d12;color:#fff;z-index:50;display:none;flex-direction:column}
+#presenter{position:fixed;inset:0;background:var(--brand-deep);color:#fff;z-index:50;display:none;flex-direction:column}
 #presenter.on{display:flex}
 #slide{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6vh 8vw}
 #slide h2{font-size:clamp(28px,5vw,64px);color:#f3d796;margin-bottom:3vh}
@@ -94,9 +98,9 @@ ul.clean{padding-left:20px;margin:6px 0}
 svg.map{width:100%;height:auto;background:#eaf1f4;border-radius:12px;border:1px solid var(--line)}
 .hidden{display:none!important}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;font-size:.9rem}
-.nav{background:#5e1520;color:#fff}
+.nav{background:var(--brand-dark);color:#fff}
 .nav .wrap{display:flex;align-items:center;gap:6px;padding:8px 20px;flex-wrap:wrap}
-.nav button{background:transparent;border:0;color:#f3e7d3;font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;cursor:pointer}
+.nav button{background:transparent;border:0;color:var(--nav-ink);font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;cursor:pointer}
 .nav button.on{background:rgba(255,255,255,.15);color:#fff}
 .nav .who{margin-left:auto;font-size:.88rem;opacity:.9;display:flex;align-items:center;gap:8px}
 .nav .who button{font-weight:500;padding:6px 10px;border:1px solid rgba(255,255,255,.35)}
@@ -162,7 +166,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 <body>
 <header><div class="wrap">
   <div class="logo">EBD</div>
-  <div><h1>TEACHER EBD <span style="font-family:Inter,sans-serif;font-size:.7rem;font-weight:600;background:#b8892d;color:#2a0d12;padding:3px 9px;border-radius:99px;vertical-align:middle;letter-spacing:.03em">VERSÃO DE TESTE</span></h1><p>Seu assistente inteligente de preparação e ensino bíblico</p></div>
+  <div><h1>TEACHER EBD <span style="font-family:Inter,sans-serif;font-size:.7rem;font-weight:600;background:var(--gold);color:var(--brand-deep);padding:3px 9px;border-radius:99px;vertical-align:middle;letter-spacing:.03em">VERSÃO DE TESTE</span></h1><p>Seu assistente inteligente de preparação e ensino bíblico</p></div>
 </div></header>
 <nav class="nav hidden" id="nav"><div class="wrap">
   <button data-v="preparar" class="on">📚 Preparar aula</button>
@@ -308,7 +312,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 </div>
 </main>
 
-<div id="login" style="position:fixed;inset:0;background:rgba(42,13,18,.94);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
+<div id="login" style="position:fixed;inset:0;background:var(--overlay);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
   <div class="card authbox">
     <h2>TEACHER EBD</h2>
     <p class="muted" style="margin:0">Assistente de preparação de aulas e Sala dos Professores.</p>
@@ -923,9 +927,10 @@ function renderAtlas(d){
     let grid="";const step=(maxLo-minLo)>10?5:(maxLo-minLo)>4?2:1;
     for(let g=Math.ceil(minLo/step)*step;g<maxLo;g+=step)grid+=`<line x1="${X(g)}" y1="0" x2="${X(g)}" y2="${H}" stroke="#d3e0e6"/><text x="${X(g)+3}" y="${H-6}" font-size="11" fill="#8aa">${g}°L</text>`;
     for(let g=Math.ceil(minLa/step)*step;g<maxLa;g+=step)grid+=`<line x1="0" y1="${Y(g)}" x2="${W}" y2="${Y(g)}" stroke="#d3e0e6"/><text x="4" y="${Y(g)-3}" font-size="11" fill="#8aa">${g}°N</text>`;
-    const colors=["#7a1f2b","#b8892d","#2f6f8a","#2f7a4f"];
+    const BRAND=getComputedStyle(document.documentElement).getPropertyValue("--brand").trim()||"#1d4ea8";
+    const colors=[BRAND,"#b8892d","#2f7a4f","#8a5a12"];
     const routes=arr(d.rotas).map((r,i)=>{const pts=arr(r.pontos).map(n=>byName[String(n).toLowerCase()]).filter(Boolean);if(pts.length<2)return"";return `<polyline points="${pts.map(p=>X(+p.lon)+","+Y(+p.lat)).join(" ")}" fill="none" stroke="${colors[i%4]}" stroke-width="3" stroke-dasharray="8 5" opacity=".8"/>`}).join("");
-    const marks=L.map(l=>`<g><circle cx="${X(+l.lon)}" cy="${Y(+l.lat)}" r="7" fill="#7a1f2b" stroke="#fff" stroke-width="2"/><text x="${X(+l.lon)+10}" y="${Y(+l.lat)+4}" font-size="14" font-family="Inter" font-weight="600" fill="#1f2a37" paint-order="stroke" stroke="#eaf1f4" stroke-width="4">${esc(l.nome)}</text></g>`).join("");
+    const marks=L.map(l=>`<g><circle cx="${X(+l.lon)}" cy="${Y(+l.lat)}" r="7" fill="${BRAND}" stroke="#fff" stroke-width="2"/><text x="${X(+l.lon)+10}" y="${Y(+l.lat)+4}" font-size="14" font-family="Inter" font-weight="600" fill="#1f2a37" paint-order="stroke" stroke="#eaf1f4" stroke-width="4">${esc(l.nome)}</text></g>`).join("");
     svg=`<svg class="map" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${grid}${routes}${marks}</svg>
       ${arr(d.rotas).length?`<div style="margin-top:8px">${arr(d.rotas).map((r,i)=>`<span class="pill" style="background:#fff;border:2px dashed ${colors[i%4]};color:${colors[i%4]}">${esc(r.nome)}</span>`).join("")}</div>`:""}`;
   }
