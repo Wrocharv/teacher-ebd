@@ -51,7 +51,7 @@ function iaResumoUso() {
 }
 
 // Confere os limites e reserva 1 pedido (de forma atômica). Lança 429 se passou.
-function iaReservar($u) {
+function iaReservar($u, $tipo = 'parte', $ref = '') {
     $L = iaLimites(); $hoje = date('Y-m-d'); $mes = date('Y-m');
     $pdo = db();
     $pdo->exec('BEGIN IMMEDIATE');
@@ -68,6 +68,7 @@ function iaReservar($u) {
         $meu = (int)$q->fetchColumn();
         $max = (int)$u['admin'] ? $L['admin'] : $L['professor'];
         if ($meu >= $max) erro(429, 'Você atingiu o seu limite de uso de hoje. Tente amanhã.');
+        $teste = testeReservar($pdo, $u, $tipo, $ref);   // teste grátis (professor avulso); null para os demais
         $pdo->prepare('INSERT INTO uso(dia, usuario_id, n) VALUES(?,?,1)
                        ON CONFLICT(dia, usuario_id) DO UPDATE SET n = n + 1')->execute([$hoje, $u['id']]);
         $pdo->exec('COMMIT');
@@ -75,11 +76,12 @@ function iaReservar($u) {
         $pdo->exec('ROLLBACK');
         throw $e;
     }
-    return $hoje;
+    return [$hoje, $teste];
 }
 
 // Pedido falhou sem gerar resposta: devolve o pedido ao limite e registra a falha.
-function iaDevolver($u, $dia) {
+function iaDevolver($u, $dia, $teste = null) {
+    testeFechar($teste, false);
     db()->prepare('UPDATE uso SET n = MAX(0, n - 1), falhas = falhas + 1 WHERE dia = ? AND usuario_id = ?')->execute([$dia, $u['id']]);
 }
 
@@ -104,7 +106,7 @@ function iaPedido($u, $in) {
     if ($total > $tetoChars) erro(400, 'O texto enviado é grande demais. Escolha menos páginas da revista.');
     $maxTokens = min($tetoTokens, max(500, (int)($in['max_tokens'] ?? $tetoTokens)));
 
-    $dia = iaReservar($u);   // conta antes de chamar (evita passar do limite com pedidos ao mesmo tempo)
+    [$dia, $teste] = iaReservar($u, $tipo, (string)($in['aula_ref'] ?? ''));   // conta antes de chamar (evita passar do limite com pedidos ao mesmo tempo)
 
     if (!empty($config['ia_simulada']) && is_file(PRIVADO . '/ia_simulada.php')) {
         require_once PRIVADO . '/ia_simulada.php';   // só no ambiente de teste (fica fora do site)
@@ -134,13 +136,13 @@ function iaPedido($u, $in) {
     }
 
     if ($resposta === false) {
-        iaDevolver($u, $dia);
+        iaDevolver($u, $dia, $teste);
         $tempo = stripos($erroCurl, 'timed out') !== false || stripos($erroCurl, 'timeout') !== false;
         erro(502, $tempo ? 'A IA demorou demais para responder (tempo esgotado). Tente de novo.' : 'Não consegui falar com a IA. Tente de novo.');
     }
     $dados = json_decode($resposta, true);
     if ($status !== 200) {
-        iaDevolver($u, $dia);
+        iaDevolver($u, $dia, $teste);
         $msg = $dados['error']['message'] ?? 'Erro desconhecido.';
         if ($status === 401) $msg = 'A chave da IA no config.php está errada.';
         if ($status === 429) $msg = 'Muitos pedidos à IA agora. Aguarde um minuto.';
@@ -148,6 +150,7 @@ function iaPedido($u, $in) {
         if ($status === 400 && stripos($msg, 'credit') !== false) $msg = 'Acabaram os créditos da IA. Recarregue no painel da Anthropic.';
         erro($status === 429 ? 429 : 502, $msg);
     }
+    testeFechar($teste, true);
     $usoTok = $dados['usage'] ?? [];
     db()->prepare('UPDATE uso SET tok_in = tok_in + ?, tok_out = tok_out + ? WHERE dia = ? AND usuario_id = ?')
         ->execute([(int)($usoTok['input_tokens'] ?? 0), (int)($usoTok['output_tokens'] ?? 0), $dia, $u['id']]);

@@ -144,6 +144,9 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 .modal .card.wide>.row:first-child{position:sticky;top:-20px;background:var(--card);z-index:2;padding:10px 0;margin-top:-10px}
 @media print{header,.tabs,.btn,.steps{display:none}}
 .okmsg{color:#2f7a4f!important}
+.convite-tog{background:none;border:0;color:var(--brand);font:inherit;font-size:.88rem;padding:0;margin:0 0 10px;cursor:pointer;text-decoration:underline}
+.gratis-info{font-size:.88rem;background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 12px}
+#testeBox{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .aceite{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin:2px 0 12px}
 .aceite input{width:auto;margin:3px 0 0}
 .faltam{background:#fff8e6;border:1px solid #ecd9a8;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.92rem}
@@ -185,6 +188,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 <main class="wrap">
   <div class="box" style="margin-top:0;margin-bottom:16px">🧪 <b>Versão de teste.</b> Este app ainda está em desenvolvimento. Confira sempre o conteúdo gerado com a revista e a Bíblia, e envie suas sugestões ao responsável pelo projeto.</div>
 <div id="viewPreparar">
+  <div class="box hidden" id="testeBox" style="margin-top:0;margin-bottom:16px"><span id="testeTxt"></span></div>
   <div class="steps">
     <div class="step on" id="st1">1. Revista</div>
     <div class="step" id="st2">2. Lição</div>
@@ -331,11 +335,15 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
       <p class="muted" style="font-size:.82rem;margin:10px 0 0">Esqueceu a senha? Peça ao responsável para gerar uma nova. · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
     </form>
     <form id="formCad" class="hidden">
-      <input type="text" id="cNome" placeholder="Seu nome" autocomplete="name">
-      <input type="text" id="cIgreja" placeholder="Sua igreja / congregação">
+      <p class="gratis-info hidden" id="cGratis">🎁 <b>Teste grátis:</b> <span id="cGratisN">2 aulas completas</span>, sem cartão. Só e-mail e senha.</p>
       <input type="email" id="cEmail" placeholder="Seu e-mail" autocomplete="email">
       <input type="password" id="cSenha" placeholder="Crie uma senha (mín. 8 caracteres)" autocomplete="new-password">
-      <input type="text" id="cConvite" placeholder="Código de convite da sua igreja" autocomplete="off">
+      <input type="text" id="cNome" placeholder="Seu nome" autocomplete="name">
+      <button type="button" class="convite-tog hidden" id="cTemConvite">Tenho o código de convite da minha igreja</button>
+      <div id="cConviteBox">
+        <input type="text" id="cIgreja" placeholder="Sua igreja / congregação">
+        <input type="text" id="cConvite" placeholder="Código de convite da sua igreja" autocomplete="off">
+      </div>
       <label class="aceite"><input type="checkbox" id="cAceite"> <span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade e os Termos de Uso</a>.</span></label>
       <button class="btn" type="submit" style="width:100%;justify-content:center">Criar minha conta</button>
     </form>
@@ -366,7 +374,8 @@ function normAula(a){
   let C=a.C||null,S=a.S||null;
   if(!S&&C&&Array.isArray(C.slides)&&C.slides.length)S={slides:C.slides};   // aulas antigas: slides dentro de C
   if(C&&C.slides){C=Object.assign({},C);delete C.slides;if(!C.aplicacoes&&!C.perguntas&&!C.revisao&&!C.conclusao)C=null}
-  return {A:a.A||null,B:a.B||null,C,S,D:a.D||null,N};
+  const G=(typeof a.G==="string"&&/^[a-z0-9]{16,64}$/.test(a.G))?a.G:null;   // referência da aula no teste grátis
+  return {A:a.A||null,B:a.B||null,C,S,D:a.D||null,N,G};
 }
 // Volta o texto da revista e as opções guardadas junto com a aula (para o Assistente e o "Gerar o que falta").
 function restaurarFonte(T){
@@ -394,6 +403,7 @@ async function api(acao,body){
   catch(e){throw {code:"network",message:"Sem conexão com o servidor. Verifique a internet."}}
   let j={};try{j=await r.json()}catch(e){throw {code:"server",message:"O servidor demorou demais ou deu erro. Tente de novo."}}
   if(r.status===401&&acao!=="entrar"){logoutLocal();showLogin(j.error||"Faça login para continuar.");throw {code:"auth",message:j.error||"Faça login."}}
+  if(r.status===402)throw {code:"teste_fim",message:j.error||"Seu teste grátis terminou."};
   if(r.status===429)throw {code:"rate_limited",message:j.error||"Limite de uso atingido. Tente mais tarde."};
   if(!r.ok||j.error)throw {code:"server",message:j.error||"Erro no servidor."};
   return j;
@@ -410,8 +420,33 @@ function afterLogin(){
   $("#nav").classList.remove("hidden");
   $("#whoName").textContent=me.nome+(me.admin?" (admin)":"");
   $("#navAdmin").classList.toggle("hidden",!me.admin);
+  // professor do teste grátis (sem igreja): sem Sala dos Professores
+  document.querySelector('#nav button[data-v="sala"]').classList.toggle("hidden",!!me.avulso);
+  $("#btnShare").classList.toggle("hidden",!!me.avulso);
+  mostrarTeste();
   if(!me.aceite)pedirAceite();
 }
+// ---------- TESTE GRÁTIS (o limite de verdade fica no servidor) ----------
+function testeAcabou(){const t=me&&me.teste;return !!(t&&t.aulas_usadas>=t.aulas_limite)}
+function mostrarTeste(){
+  const t=me&&me.avulso&&me.teste;$("#testeBox").classList.toggle("hidden",!t);if(!t)return;
+  const resta=Math.max(0,t.aulas_limite-t.aulas_usadas);
+  $("#testeTxt").innerHTML=resta?`🎁 <b>Teste grátis:</b> você ainda pode gerar <b>${resta} de ${t.aulas_limite}</b> aula${t.aulas_limite>1?"s":""} completa${t.aulas_limite>1?"s":""}.`
+    :`🎁 <b>Seu teste grátis terminou.</b> Em breve o TEACHER EBD terá assinatura. Suas aulas continuam em “Minhas aulas”.`;
+}
+async function atualizarTeste(){if(!me||!me.avulso)return;try{const j=await api("eu");me=j.usuario;mostrarTeste()}catch(e){}}
+function avisoFimTeste(msg){
+  if(document.getElementById("mFimTeste"))return;
+  const m=modal(`<h3>🎁 Seu teste grátis terminou</h3><p>${esc(msg||"Você já usou as aulas grátis.")}</p><p class="muted">Obrigado por experimentar o TEACHER EBD!</p><div class="row"><button class="btn" type="button">Entendi</button></div>`);
+  m.id="mFimTeste";m.querySelector("button").onclick=()=>m.remove();
+}
+function novaRef(){const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")}
+// Tela de cadastro: com o cadastro aberto, o convite vira opcional.
+let cadAberto=false;
+(async()=>{try{const r=await fetch("api.php?acao=cadastro_info",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});const j=await r.json();
+  if(j&&j.aberto){cadAberto=true;$("#cGratis").classList.remove("hidden");$("#cGratisN").textContent=j.aulas_gratis+" aula"+(j.aulas_gratis>1?"s":"")+" completa"+(j.aulas_gratis>1?"s":"");
+    $("#cConviteBox").classList.add("hidden");$("#cTemConvite").classList.remove("hidden");$("#cNome").placeholder="Seu nome (opcional)"}}catch(e){}})();
+$("#cTemConvite").onclick=()=>{$("#cConviteBox").classList.remove("hidden");$("#cTemConvite").classList.add("hidden");$("#cConvite").focus()};
 function pedirAceite(){
   if(document.getElementById("mAceite"))return;
   const m=document.createElement("div");m.className="modal";m.id="mAceite";
@@ -436,7 +471,7 @@ $("#formCad").onsubmit=async e=>{
   e.preventDefault();$("#loginErr").textContent="Criando conta…";
   $("#loginErr").classList.remove("okmsg");
   if(!$("#cAceite").checked){$("#loginErr").textContent="Para criar a conta, marque que leu e aceita a Política de Privacidade.";return}
-  try{const j=await api("cadastrar",{nome:$("#cNome").value,igreja:$("#cIgreja").value,email:$("#cEmail").value,senha:$("#cSenha").value,convite:$("#cConvite").value,aceite:true});
+  try{const j=await api("cadastrar",{nome:$("#cNome").value,igreja:$("#cIgreja").value,email:$("#cEmail").value,senha:$("#cSenha").value,convite:$("#cConviteBox").classList.contains("hidden")?"":$("#cConvite").value,aceite:true});
     if(j.pendente){document.querySelector('.authtabs button[data-a="entrar"]').click();$("#lEmail").value=$("#cEmail").value;$("#loginErr").classList.add("okmsg");$("#loginErr").textContent="✅ "+j.mensagem;return}
     setSession(j.token,j.usuario);toast("Bem-vindo(a), "+j.usuario.nome+"!")}
   catch(err){$("#loginErr").textContent=err.message}
@@ -765,7 +800,8 @@ function parseJSON(t){
 async function ask(key){
   let tarefa=PROMPTS[key];
   if(key==="S"&&data.A)tarefa+=`\nUse a mesma estrutura do roteiro já preparado: título "${data.A.titulo||""}"; tópicos: ${arr(data.A.topicos).map(t=>t.titulo).join("; ")}.`;
-  const t=await callAI([{role:"user",content:ctx()+"\n\nTAREFA\n"+tarefa}],9000,{tipo:"parte",parte:key});
+  if(!data.G)data.G=novaRef();
+  const t=await callAI([{role:"user",content:ctx()+"\n\nTAREFA\n"+tarefa}],9000,{tipo:"parte",parte:key,aula_ref:data.G});
   try{return parseJSON(t)}
   catch(e){throw {code:"parse",message:"A resposta da IA veio incompleta ou fora do formato. Clique em “Tentar de novo”."}}
 }
@@ -792,6 +828,7 @@ async function runPart(k){
     saveSoon();   // salva também quando vem do "Tentar de novo" / "Gerar o que falta"
   }catch(e){
     console.error(e);setDot(k,"");
+    if(e&&e.code==="teste_fim")avisoFimTeste(e.message);
     const msg=(e&&e.code&&e.message)?e.message:"Não consegui gerar esta parte (a resposta veio incompleta). Tente de novo.";
     TABS.filter(t=>t[2]===k).forEach(([id])=>$("#p-"+id).innerHTML=`<div class="err">${esc(msg)}</div><button class="btn sm" onclick="window.__retry('${k}')">Tentar de novo</button>`);
   }
@@ -828,8 +865,9 @@ $("#btnFalta").onclick=async()=>{
 $("#gerar").onclick=async()=>{
   if(!lessonText||lessonText.length<200){toast("Envie a revista e escolha a lição primeiro");return}
   if(gerando)return;
+  if(me&&me.avulso&&testeAcabou()){avisoFimTeste("Você já usou as aulas grátis. Em breve o TEACHER EBD terá assinatura para continuar. Suas aulas continuam salvas em Minhas aulas.");return}
   gerando=true;$("#gerar").disabled=true;$("#gerarMsg").textContent="Gerando os materiais…";
-  data={A:null,B:null,C:null,S:null,D:null,N:{}};chatHist=[];currentAulaId=null;$("#saveState").textContent="";
+  data={A:null,B:null,C:null,S:null,D:null,N:{},G:novaRef()};chatHist=[];currentAulaId=null;$("#saveState").textContent="";
   $("#sec4").classList.remove("hidden");setStep(4);buildTabs();
   $("#lessonTitle").textContent="Sua aula";
   $("#sec4").scrollIntoView({behavior:"smooth"});
@@ -839,7 +877,7 @@ $("#gerar").onclick=async()=>{
   gerando=false;$("#gerar").disabled=false;
   const f=faltando();
   $("#gerarMsg").textContent=f.length?`Faltou: ${f.map(k=>PARTE_NOME[k]).join(", ")}. Use “Gerar o que falta”.`:"Pronto! Você pode mudar as opções e gerar de novo.";
-  atualizarFaltas();saveSoon();
+  atualizarFaltas();saveSoon();atualizarTeste();
 };
 
 // ---------- RENDER ----------
@@ -1054,7 +1092,7 @@ $("#feed").onclick=async e=>{
     b.textContent="Abrindo…";
     try{
       const j=await api("post_aula",{id});const a=j.aula||{};
-      data=normAula(a);chatHist=[];lessonText="";currentAulaId=null;$("#saveState").textContent="Aula de outro professor — ao editar, uma cópia é salva em Minhas aulas.";
+      data=normAula(a);data.G=null;chatHist=[];lessonText="";currentAulaId=null;$("#saveState").textContent="Aula de outro professor — ao editar, uma cópia é salva em Minhas aulas.";
       showView("preparar");$("#sec4").classList.remove("hidden");setStep(4);buildTabs();
       PARTES.forEach(k=>{if(data[k]){setDot(k,"ok");render(k)}else{setDot(k,"");TABS.filter(t=>t[2]===k).forEach(([tid])=>$("#p-"+tid).innerHTML=painelFaltando(k,"sala"))}});
       atualizarFaltas();
@@ -1094,7 +1132,7 @@ async function loadAdmin(){
         Este mês: ${fmt(U.mes.pedidos)} pedidos, ${fmt(U.mes.tokens)} de ${fmt(L.tok_mes)} tokens · custo estimado US$ ${U.mes.custo_usd.toFixed(2)}<br>
         <span class="muted">Limite por professor: ${L.professor}/dia · administrador: ${L.admin}/dia. O custo é uma estimativa; o valor real está no painel da Anthropic.</span></div>`}
     $("#admList").innerHTML=`<table class="adm"><tr><th>Professor</th><th>Igreja</th><th>Publicações</th><th>Uso da IA (hoje / total)</th><th>Situação</th><th></th></tr>`+
-      j.usuarios.map(u=>`<tr><td><b>${esc(u.nome)}</b>${u.admin?' <span class="pill">admin</span>':""}<br><span class="muted">${esc(u.email)}</span></td><td>${esc(u.igreja||"")}</td><td>${u.posts}</td><td>${u.pedidos_hoje} / ${u.pedidos_total}</td><td>${u.ativo===2?"⏳ Aguardando aprovação":u.ativo?"✅ Ativo":"⛔ Bloqueado"}</td>
+      j.usuarios.map(u=>`<tr><td><b>${esc(u.nome)}</b>${u.admin?' <span class="pill">admin</span>':""}<br><span class="muted">${esc(u.email)}</span></td><td>${u.avulso?`<span class="pill">🎁 teste grátis</span><br><span class="muted">${u.aulas_gratis} aula(s) grátis</span>`:esc(u.igreja||"")}</td><td>${u.posts}</td><td>${u.pedidos_hoje} / ${u.pedidos_total}</td><td>${u.ativo===2?"⏳ Aguardando aprovação":u.ativo?"✅ Ativo":"⛔ Bloqueado"}</td>
         <td>${u.id===me.id?'<span class="muted">você</span>':u.ativo===2?`<button class="btn sm" data-a="ativo" data-id="${u.id}" data-v="1">Aprovar</button> <button class="btn sm sec" data-a="ativo" data-id="${u.id}" data-v="0">Recusar</button>`:`<button class="btn sm sec" data-a="ativo" data-id="${u.id}" data-v="${u.ativo?0:1}">${u.ativo?"Bloquear":"Desbloquear"}</button> <button class="btn sm sec" data-a="senha" data-id="${u.id}">Nova senha</button>`}</td></tr>`).join("")+`</table>`;
     $("#admList").querySelectorAll("button[data-a]").forEach(b=>b.onclick=async()=>{
       try{
@@ -1158,7 +1196,7 @@ function saveAula(){filaSalvar=filaSalvar.then(salvarAgora,salvarAgora);return f
 async function salvarAgora(){
   if(!me||!PARTES.some(k=>data[k]))return;
   try{
-    const aula={A:data.A,B:data.B,C:data.C,S:data.S,D:data.D,N:(data.N&&!Array.isArray(data.N))?data.N:{}};
+    const aula={A:data.A,B:data.B,C:data.C,S:data.S,D:data.D,N:(data.N&&!Array.isArray(data.N))?data.N:{}};if(data.G)aula.G=data.G;
     const T=fonteParaSalvar();if(T)aula.T=T;
     const j=await api("aula_salvar",{id:currentAulaId||0,titulo:(data.A&&data.A.titulo)||"Aula sem título",aula});
     currentAulaId=j.id;$("#saveState").textContent="💾 Salvo em Minhas aulas";

@@ -38,6 +38,19 @@ return [
     // 6) Tentativas erradas antes de bloquear por alguns minutos.
     'tentativas' => ['por_email' => 5, 'por_ip' => 20, 'convite' => 5, 'janela_min' => 15],
 
+    // 8) Cadastro aberto com teste grátis (quem chega pela capa, SEM código de convite).
+    //    false = só com convite (como antes). true = qualquer pessoa cria conta com e-mail e senha e vira
+    //    "professor avulso": sem igreja, sem Sala dos Professores, nunca administrador.
+    //    Os limites abaixo são conferidos no servidor. Os limites do item 5 continuam valendo para todos.
+    'cadastro_aberto' => false,
+    'teste_gratis' => [
+        'aulas_por_conta' => 2,          // aulas completas grátis por conta
+        'teto_aulas_dia' => 10,          // aulas grátis novas por dia, o site inteiro (~US$ 5 a 8 no pior caso)
+        'pedidos_por_aula' => 10,        // pedidos à IA por aula grátis (5 partes + tentativas de novo)
+        'cadastros_por_ip_hora' => 3,    // contas novas sem convite por rede (IP) por hora
+        'extras' => ['chat' => 10, 'melhorar' => 6, 'licoes' => 6],   // por conta, no teste inteiro
+    ],
+
     // 7) Modelo da IA (não precisa mexer).
     'modelo' => 'claude-sonnet-5-5',
 ];

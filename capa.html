@@ -251,8 +251,8 @@ section{padding:64px 0}
     <details><summary>Preciso entender de tecnologia?</summary><p>Não. Se você usa WhatsApp, consegue usar o TEACHER EBD. Funciona no navegador do celular e do computador, sem instalar nada.</p></details>
     <details><summary>Funciona com a lição que eu já uso?</summary><p>Sim. Você envia o PDF ou o Word da lição, ou cola o texto. Use a revista que você comprou: o texto serve só para preparar a sua aula e não aparece para outros professores.</p></details>
     <details><summary>Posso confiar no que o app escreve?</summary><p>O conteúdo é preparado com inteligência artificial seguindo a linha que você escolhe (pentecostal clássica ou evangélica geral). Como qualquer apoio, pode errar: revise sempre com a Bíblia e a revista antes de ensinar.</p></details>
-    <details><summary>Quanto custa?</summary><p>Nesta fase de testes você usa sem pagar nada e sem cadastrar cartão.</p></details>
-    <details><summary>Como crio a minha conta?</summary><p>Toque em Experimente grátis e preencha nome, igreja, e-mail e senha. Nesta fase o cadastro pede o código de convite da sua igreja e o responsável libera o acesso.</p></details>
+    <details><summary>Quanto custa?</summary><p id="faqCusto">Nesta fase de testes você usa sem pagar nada e sem cadastrar cartão.</p></details>
+    <details><summary>Como crio a minha conta?</summary><p id="faqConta">Toque em Experimente grátis e preencha nome, igreja, e-mail e senha. Nesta fase o cadastro pede o código de convite da sua igreja e o responsável libera o acesso.</p></details>
     <details><summary>O que acontece com os meus dados?</summary><p>Guardamos seu nome, e-mail, igreja e as aulas que você prepara. Não coloque nomes nem dados de alunos. Você pode baixar seus dados ou excluir a conta quando quiser. Leia a <a class="link" href="privacidade.html">Política de Privacidade</a>.</p></details>
   </div>
 </section>
@@ -268,6 +268,14 @@ section{padding:64px 0}
   </div>
 </section>
 </main>
+<script>
+// Se o teste grátis estiver ligado no servidor, a capa explica como ele funciona.
+fetch("api.php?acao=cadastro_info",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(r=>r.json()).then(j=>{
+  if(!j||!j.aberto)return;const n=+j.aulas_gratis||0,a=n===1?"1 aula completa":n+" aulas completas";
+  document.getElementById("faqConta").textContent="Toque em Experimente grátis e crie a conta só com e-mail e senha. Você entra na hora e pode gerar "+a+" de graça, sem cartão. Se a sua igreja já usa o app, use o código de convite dela.";
+  document.getElementById("faqCusto").textContent="O teste grátis libera "+a+", sem cadastrar cartão. Em breve teremos assinatura para continuar depois do teste.";
+}).catch(()=>{});
+</script>
 
 <footer class="rodape">
   <div class="wrap">

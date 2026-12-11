@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
 // TEACHER EBD — núcleo do servidor (usado por api.php e mcp.php)
-// - Contas de professores (cadastro com código de convite, login)
+// - Contas de professores (cadastro com código de convite ou teste grátis sem convite, login)
 // - Sala dos Professores (posts, comentários, curtidas, aulas compartilhadas)
 // - Ponte com a IA (a chave fica SÓ aqui no servidor, em config.php)
 // Os dados ficam num arquivo SQLite na pasta /dados (bloqueada para a web).
@@ -39,6 +39,7 @@ class ApiErro extends Exception {
 function erro($status, $msg) { throw new ApiErro($status, $msg); }
 require_once __DIR__ . '/seguranca.php';
 require_once __DIR__ . '/ia.php';
+require_once __DIR__ . '/teste.php';
 function agora() { return gmdate('Y-m-d\TH:i:s\Z'); }
 function txt($v, $max) {
     $v = is_string($v) ? trim($v) : '';
@@ -90,12 +91,14 @@ function db() {
       CREATE INDEX IF NOT EXISTS idx_com_post ON comentarios(post_id);
     ");
     migrarBanco($pdo);
+    testeMigrar($pdo);
     return $pdo;
 }
 
 function publicoUsuario($u) {
     return ['id' => (int)$u['id'], 'nome' => $u['nome'], 'email' => $u['email'],
-            'igreja' => $u['igreja'], 'admin' => (bool)$u['admin'], 'aceite' => !empty($u['aceite_termos'])];
+            'igreja' => $u['igreja'], 'admin' => (bool)$u['admin'], 'aceite' => !empty($u['aceite_termos']),
+            'avulso' => ehAvulso($u), 'teste' => testeResumo($u)];
 }
 
 function criarSessao($uid) {
@@ -199,6 +202,10 @@ case 'cadastrar': {
     $convite = is_string($in['convite'] ?? null) ? trim($in['convite']) : '';
     $ip = 'ip:' . ipCliente(); $lim = limitesTentativa();
 
+    if ($convite === '') {   // sem convite: professor avulso com teste grátis (se o cadastro aberto estiver ligado)
+        exigirPoucasTentativas([[$ip, $lim['por_ip']]]);
+        return cadastrarAvulso($in);
+    }
     exigirPoucasTentativas([['convite:' . ipCliente(), $lim['convite']], [$ip, $lim['por_ip']]]);
     $cv = conferirConvite($config, $convite);
     if (!$cv['ok']) {
@@ -247,11 +254,16 @@ case 'entrar': {
     limparTentativas($kEmail);
     if ((int)$u['ativo'] === 2) erro(403, 'Sua conta está aguardando a aprovação do responsável.');
     if ((int)$u['ativo'] !== 1) erro(403, 'Sua conta está bloqueada. Fale com o responsável.');
-    if (!(int)$u['admin'] && emailEhAdminConfig($config, $u['email'])) {
+    if (!(int)$u['admin'] && !ehAvulso($u) && emailEhAdminConfig($config, $u['email'])) {
         db()->prepare('UPDATE usuarios SET admin = 1 WHERE id = ?')->execute([$u['id']]);
         $u['admin'] = 1;
     }
     return ['token' => criarSessao((int)$u['id']), 'usuario' => publicoUsuario($u)];
+}
+
+case 'cadastro_info': {   // público: a tela de cadastro sabe se o convite é obrigatório
+    $T = testeConfig();
+    return ['aberto' => $T['aberto'], 'aulas_gratis' => $T['aulas']];
 }
 
 case 'eu': {
@@ -280,6 +292,7 @@ case 'trocar_senha': {
 // ----- Sala dos Professores -----
 case 'posts': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $busca = txt($in['busca'] ?? '', 80);
     $tipo = txt($in['tipo'] ?? '', 20);
     $antes = (int)($in['antes'] ?? 0);
@@ -314,6 +327,7 @@ case 'posts': {
 
 case 'post_criar': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $tipos = ['ideia', 'duvida', 'experiencia', 'aula'];
     $tipo = in_array($in['tipo'] ?? '', $tipos, true) ? $in['tipo'] : 'ideia';
     $licao = txt($in['licao'] ?? '', 100);
@@ -335,7 +349,7 @@ case 'post_criar': {
 }
 
 case 'post_aula': {
-    usuarioAtual();
+    exigirIgreja(usuarioAtual());
     $st = db()->prepare('SELECT aula FROM posts WHERE id = ?');
     $st->execute([(int)($in['id'] ?? 0)]);
     $a = $st->fetchColumn();
@@ -345,6 +359,7 @@ case 'post_aula': {
 
 case 'post_apagar': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $id = (int)($in['id'] ?? 0);
     $st = db()->prepare('SELECT usuario_id FROM posts WHERE id = ?');
     $st->execute([$id]);
@@ -359,6 +374,7 @@ case 'post_apagar': {
 
 case 'curtir': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $id = (int)($in['id'] ?? 0);
     $st = db()->prepare('SELECT 1 FROM curtidas WHERE post_id = ? AND usuario_id = ?');
     $st->execute([$id, $u['id']]);
@@ -371,6 +387,7 @@ case 'curtir': {
 
 case 'comentarios': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $st = db()->prepare('SELECT m.id, m.usuario_id, m.texto, m.criado, u.nome AS autor, u.igreja
                          FROM comentarios m JOIN usuarios u ON u.id = m.usuario_id
                          WHERE m.post_id = ? ORDER BY m.id ASC LIMIT 200');
@@ -387,6 +404,7 @@ case 'comentarios': {
 
 case 'comentar': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $pid = (int)($in['post_id'] ?? 0);
     $texto = txt($in['texto'] ?? '', 3000);
     if ($texto === '') erro(400, 'Escreva o comentário.');
@@ -400,6 +418,7 @@ case 'comentar': {
 
 case 'comentario_apagar': {
     $u = usuarioAtual();
+    exigirIgreja($u);
     $id = (int)($in['id'] ?? 0);
     $st = db()->prepare('SELECT usuario_id FROM comentarios WHERE id = ?');
     $st->execute([$id]);
@@ -461,17 +480,20 @@ case 'aula_apagar': {
 case 'admin_usuarios': {
     $u = usuarioAtual(); exigirAdmin($u);
     $hoje = date('Y-m-d');
-    $st = db()->prepare('SELECT u.id, u.nome, u.email, u.igreja, u.admin, u.ativo, u.criado, u.aceite_termos,
+    $st = db()->prepare('SELECT u.id, u.nome, u.email, u.igreja, u.admin, u.ativo, u.criado, u.aceite_termos, COALESCE(u.avulso,0) AS avulso,
+        (SELECT COUNT(*) FROM teste_aulas t WHERE t.usuario_id = u.id AND (t.pendentes + t.sucessos) > 0) AS aulas_gratis,
         (SELECT COUNT(*) FROM posts p WHERE p.usuario_id = u.id) AS posts,
         (SELECT COALESCE(SUM(n),0) FROM uso s WHERE s.usuario_id = u.id) AS pedidos_total,
         (SELECT COALESCE(SUM(n),0) FROM uso s WHERE s.usuario_id = u.id AND s.dia = ?) AS pedidos_hoje
         FROM usuarios u ORDER BY u.id ASC');
     $st->execute([$hoje]);
     $lista = array_map(function ($r) {
-        foreach (['id','admin','ativo','posts','pedidos_total','pedidos_hoje'] as $k) $r[$k] = (int)$r[$k];
+        foreach (['id','admin','ativo','posts','pedidos_total','pedidos_hoje','avulso','aulas_gratis'] as $k) $r[$k] = (int)$r[$k];
         return $r;
     }, $st->fetchAll());
-    return ['usuarios' => $lista, 'uso_ia' => iaResumoUso()];
+    $T = testeConfig();
+    return ['usuarios' => $lista, 'uso_ia' => iaResumoUso(),
+            'teste' => ['aberto' => $T['aberto'], 'aulas' => $T['aulas'], 'teto_dia' => $T['teto_dia']]];
 }
 
 case 'admin_alterar': {
@@ -481,6 +503,10 @@ case 'admin_alterar': {
     if (isset($in['ativo'])) {
         db()->prepare('UPDATE usuarios SET ativo = ? WHERE id = ?')->execute([$in['ativo'] ? 1 : 0, $id]);   // aprovar = ativar
         if (!$in['ativo']) db()->prepare('DELETE FROM sessoes WHERE usuario_id = ?')->execute([$id]);
+    }
+    if (!empty($in['admin'])) {   // professor avulso (teste grátis) nunca vira administrador
+        $av = db()->prepare('SELECT COALESCE(avulso,0) FROM usuarios WHERE id = ?'); $av->execute([$id]);
+        if ((int)$av->fetchColumn() === 1) erro(400, 'Professor do teste grátis (sem igreja) não pode ser administrador.');
     }
     if (isset($in['admin'])) db()->prepare('UPDATE usuarios SET admin = ? WHERE id = ?')->execute([$in['admin'] ? 1 : 0, $id]);
     return ['ok' => true];
@@ -540,7 +566,7 @@ case 'conta_excluir': {
             SELECT dia, 0, n, tok_in, tok_out, falhas FROM uso WHERE usuario_id = ? AND true
             ON CONFLICT(dia, usuario_id) DO UPDATE SET n = n + excluded.n, tok_in = tok_in + excluded.tok_in,
             tok_out = tok_out + excluded.tok_out, falhas = falhas + excluded.falhas')->execute([$id]);
-        foreach (['comentarios', 'curtidas', 'posts', 'aulas', 'sessoes', 'api_chaves', 'uso'] as $t) {
+        foreach (['comentarios', 'curtidas', 'posts', 'aulas', 'sessoes', 'api_chaves', 'uso', 'teste_aulas', 'teste_extras'] as $t) {
             $pdo->prepare("DELETE FROM $t WHERE usuario_id = ?")->execute([$id]);
         }
         $pdo->prepare('DELETE FROM tentativas WHERE chave = ?')->execute(['email:' . $u['email']]);
