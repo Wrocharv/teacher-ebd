@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4ea8">
+<title>TEACHER EBD | A lição da semana vira uma aula completa</title>
+<meta name="description" content="Para professores da Escola Bíblica Dominical: coloque a lição da semana e receba roteiro, contexto, mapa, perguntas para a classe e slides prontos para apresentar.">
+<meta property="og:title" content="TEACHER EBD | A lição da semana vira uma aula completa">
+<meta property="og:description" content="Roteiro, contexto, mapa, perguntas e slides a partir da lição que você já usa. Experimente grátis.">
+<meta property="og:image" content="capa/app-slides.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+// Quem já está logado vai direto para o app
+try{if(localStorage.getItem("teacher_token"))location.replace("index.html")}catch(e){}
+</script>
+<style>
+:root{
+  --bg:#f6f2ea; --card:#fffdf8; --ink:#1f2a37; --muted:#5b6473; --line:#e6dfd2;
+  --brand:#1d4ea8; --brand2:#2a62c9; --brand-dark:#173f8a; --brand-deep:#0b1d42;
+  --gold:#b8892d; --gold-soft:#f2d79b; --gold-texto:#8a6418; --soft:#e3ebf9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:0;overflow-wrap:break-word}
+p{margin:0}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:14px 26px;border-radius:12px;font-weight:600;font-size:1.02rem;text-decoration:none;transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+.btn:focus-visible,.link:focus-visible{outline:3px solid var(--gold-soft);outline-offset:3px}
+.btn-ouro{background:var(--gold);color:var(--brand-deep);box-shadow:0 8px 24px rgba(184,137,45,.35)}
+.btn-ouro:hover{transform:translateY(-1px) scale(1.02);background:#c99a3a}
+.btn-azul{background:var(--brand);color:#fff}
+.btn-azul:hover{transform:translateY(-1px) scale(1.02);background:var(--brand2)}
+.link{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.kicker{display:inline-block;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-texto)}
+.hero .kicker{color:var(--gold-soft)}
+
+/* Topo */
+.topo{background:var(--brand-deep);color:#fff}
+.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.marca{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:700;font-size:1.1rem;text-decoration:none}
+.marca-logo{width:36px;height:36px;border-radius:10px;background:var(--gold);color:var(--brand-deep);display:grid;place-items:center;font-size:.85rem}
+.topo .link{color:#dbe6fb;font-size:.95rem}
+
+/* Hero */
+.hero{background:linear-gradient(180deg,var(--brand-deep) 0%,var(--brand-dark) 55%,var(--brand) 100%);color:#fff;padding:36px 0 56px;overflow:hidden}
+.hero .wrap{display:grid;gap:40px;align-items:center}
+.hero h1{font-size:2.2rem;margin:12px 0 16px}
+.hero h1 em{font-style:normal;color:var(--gold-soft)}
+.hero .sub{color:#dbe6fb;font-size:1.08rem;max-width:560px}
+.acoes{display:flex;flex-direction:column;gap:14px;margin-top:26px}
+.acoes .entrar{color:#dbe6fb;font-size:.98rem}
+.acoes .entrar a{color:#fff}
+.selos{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding:0;list-style:none}
+.selos li{font-size:.85rem;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e7eefc}
+.celular{justify-self:center;width:280px;max-width:80vw;border-radius:38px;padding:10px;background:#0a1430;box-shadow:0 30px 60px rgba(0,0,0,.45),0 0 0 2px rgba(255,255,255,.08);transform:rotate(2deg)}
+.celular img{border-radius:28px;aspect-ratio:560/1149;width:100%;height:auto;object-fit:cover;object-position:top}
+
+/* Secoes */
+section{padding:64px 0}
+.titulo-secao{font-size:1.75rem;margin:8px 0 12px}
+.lead{color:var(--muted);max-width:640px}
+.dor{background:var(--card);border-bottom:1px solid var(--line)}
+.dor .wrap{max-width:760px}
+.dor p+p{margin-top:14px}
+.dor .virada{font-family:Fraunces,serif;font-size:1.3rem;color:var(--brand);margin-top:22px}
+
+.beneficios{display:grid;gap:16px;margin-top:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card .icone{font-size:1.6rem;line-height:1}
+.card h3{font-size:1.2rem;margin:12px 0 6px}
+.card p{color:var(--muted);font-size:.98rem}
+
+.passos{display:grid;gap:16px;margin-top:32px;padding:0;list-style:none;counter-reset:passo}
+.passos li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 22px 76px;counter-increment:passo}
+.passos li::before{content:counter(passo);position:absolute;left:22px;top:22px;width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:700}
+.passos h3{font-size:1.15rem;margin-bottom:4px}
+.passos p{color:var(--muted);font-size:.98rem}
+
+.vitrine{background:var(--brand-deep);color:#fff}
+.vitrine .lead{color:#c9d6f2}
+.vitrine .kicker{color:var(--gold-soft)}
+.galeria{display:grid;gap:22px;margin-top:32px}
+.galeria figure{margin:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px}
+.galeria img{border-radius:10px;width:100%;height:auto;background:#fff}
+.galeria figcaption{font-size:.95rem;color:#c9d6f2;padding:12px 4px 2px}
+.galeria figcaption b{color:#fff}
+.nota-ficticia{font-size:.82rem;color:#9fb0d4;margin-top:18px}
+
+.sala .wrap{display:grid;gap:32px;align-items:center}
+.sala img{border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(11,29,66,.12)}
+.lista{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.lista li{padding-left:28px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+
+.confianca{background:var(--soft)}
+.confianca .wrap{max-width:760px;text-align:center}
+.confianca h2{font-size:1.5rem;margin-bottom:12px;color:var(--brand-deep)}
+.confianca p{color:#34405a}
+
+.faq{max-width:760px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 20px;margin-top:12px}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--brand);font-size:1.3rem;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq summary:focus-visible{outline:3px solid var(--brand2);outline-offset:4px;border-radius:6px}
+.faq details p{color:var(--muted);padding:0 0 16px}
+
+.final{background:linear-gradient(180deg,var(--brand) 0%,var(--brand-deep) 100%);color:#fff;text-align:center}
+.final h2{font-size:1.9rem;max-width:640px;margin:0 auto 12px}
+.final p{color:#dbe6fb;max-width:560px;margin:0 auto}
+.final .acoes{align-items:center}
+
+.rodape{background:#081530;color:#9fb0d4;font-size:.9rem;padding:26px 0}
+.rodape .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between}
+.rodape a{color:#dbe6fb}
+
+@media (min-width:768px){
+  .hero{padding:56px 0 72px}
+  .hero h1{font-size:3rem}
+  .acoes{flex-direction:row;align-items:center;gap:22px}
+  .beneficios{grid-template-columns:repeat(2,1fr)}
+  .passos{grid-template-columns:repeat(3,1fr)}
+  .passos li{padding:76px 22px 22px}
+  .galeria{grid-template-columns:repeat(2,1fr)}
+  .galeria .larga{grid-column:1/-1}
+  .titulo-secao{font-size:2.2rem}
+}
+@media (min-width:1024px){
+  .hero .wrap{grid-template-columns:1.25fr .75fr}
+  .hero h1{font-size:3.4rem}
+  .celular{width:300px}
+  .beneficios{grid-template-columns:repeat(4,1fr)}
+  .sala .wrap{grid-template-columns:.9fr 1.1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="capa.html"><span class="marca-logo">EBD</span>TEACHER EBD</a>
+    <a class="link" href="index.html#entrar">Entrar</a>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Para professores da Escola Bíblica Dominical</span>
+      <h1>A lição da semana vira uma <em>aula completa</em>, pronta para ensinar.</h1>
+      <p class="sub">Coloque o texto da lição, diga como é a sua turma e receba roteiro, contexto, mapa, perguntas para a classe e slides para apresentar. Você revisa, acrescenta o seu toque e chega no domingo com segurança.</p>
+      <div class="acoes">
+        <a class="btn btn-ouro" href="index.html#criar">Experimente grátis</a>
+        <span class="entrar">Já tenho conta: <a class="link" href="index.html#entrar">Entrar</a></span>
+      </div>
+      <ul class="selos">
+        <li>📱 No celular e no computador</li>
+        <li>⏱️ Aulas de 30 a 90 minutos</li>
+        <li>📖 Do básico ao avançado</li>
+      </ul>
+    </div>
+    <div class="celular">
+      <img src="capa/app-celular.webp" width="560" height="1149" alt="Tela do TEACHER EBD no celular mostrando o roteiro de uma aula sobre o chamado de Abraão">
+    </div>
+  </div>
+</section>
+
+<section class="dor">
+  <div class="wrap">
+    <span class="kicker">Sábado à noite, a lição ainda aberta</span>
+    <h2 class="titulo-secao">Você quer ensinar bem. A semana é que não ajuda.</h2>
+    <p class="lead">Pesquisar o contexto, achar os lugares no mapa, pensar em perguntas que façam a classe participar e ainda montar os slides. Tudo isso leva horas que quase nunca sobram entre o trabalho, a família e a igreja.</p>
+    <p class="virada">O TEACHER EBD faz a parte pesada com você, para sobrar tempo para o que importa: orar, estudar e cuidar da sua turma.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <span class="kicker">O que você recebe</span>
+    <h2 class="titulo-secao">Tudo o que uma boa aula precisa, num lugar só</h2>
+    <div class="beneficios">
+      <div class="card"><div class="icone">📋</div><h3>Roteiro no seu tempo</h3><p>Plano da aula minuto a minuto para 30, 45, 60 ou 90 minutos, com introdução, tópicos e conclusão.</p></div>
+      <div class="card"><div class="icone">🗺️</div><h3>A Bíblia em contexto</h3><p>Contexto histórico, palavras no original, mapa dos lugares, linha do tempo e costumes da época.</p></div>
+      <div class="card"><div class="icone">❓</div><h3>A classe participa</h3><p>Perguntas de reflexão e debate, estudo de caso, dinâmica e questionário de revisão com respostas.</p></div>
+      <div class="card"><div class="icone">🖥️</div><h3>Slides para apresentar</h3><p>Abra em tela cheia na TV ou no projetor, com suas notas de professor embaixo de cada slide.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <span class="kicker">Como funciona</span>
+    <h2 class="titulo-secao">Três passos, sem complicação</h2>
+    <ol class="passos">
+      <li><h3>Coloque a lição</h3><p>Envie o PDF ou o Word da lição que você já usa, ou cole o texto.</p></li>
+      <li><h3>Conte como é a turma</h3><p>Escolha o tempo da aula, a profundidade, a linha teológica e o perfil da classe.</p></li>
+      <li><h3>Revise e ensine</h3><p>Confira cada parte, acrescente suas anotações e apresente. A aula fica salva em Minhas aulas.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="vitrine">
+  <div class="wrap">
+    <span class="kicker">Veja por dentro</span>
+    <h2 class="titulo-secao">É assim que a sua aula chega</h2>
+    <p class="lead">Telas reais do app, com uma aula de exemplo sobre o chamado de Abraão.</p>
+    <div class="galeria">
+      <figure class="larga"><img src="capa/app-slides.webp" width="960" height="384" loading="lazy" alt="Slide em tela cheia com o título Deus toma a iniciativa e a nota do professor"><figcaption><b>Slides em tela cheia.</b> Passe com um toque e veja a sua nota embaixo.</figcaption></figure>
+      <figure><img src="capa/app-mapa.webp" width="960" height="625" loading="lazy" alt="Mapa com a viagem de Abraão de Ur a Harã e Siquém"><figcaption><b>Mapa da lição.</b> Os lugares do texto e o caminho percorrido.</figcaption></figure>
+      <figure><img src="capa/app-perguntas.webp" width="960" height="445" loading="lazy" alt="Perguntas de reflexão e debate com respostas comentadas"><figcaption><b>Perguntas prontas.</b> Com a resposta comentada para você conduzir a conversa.</figcaption></figure>
+    </div>
+    <p class="nota-ficticia">Nomes e conteúdo das telas são exemplos criados para esta apresentação.</p>
+  </div>
+</section>
+
+<section class="sala">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Sala dos Professores</span>
+      <h2 class="titulo-secao">Você não prepara sozinho</h2>
+      <p class="lead">Um espaço para os professores trocarem ideias, tirarem dúvidas e compartilharem as aulas que prepararam.</p>
+      <ul class="lista">
+        <li>Compartilhe a aula completa com um toque</li>
+        <li>Abra a aula de outro professor e adapte para a sua turma</li>
+        <li>Pergunte, comente e conte o que funcionou na classe</li>
+      </ul>
+    </div>
+    <img src="capa/app-sala.webp" width="960" height="531" loading="lazy" alt="Sala dos Professores com uma dúvida e uma aula compartilhada">
+  </div>
+</section>
+
+<section class="confianca">
+  <div class="wrap">
+    <h2>Você continua sendo o professor</h2>
+    <p>O TEACHER EBD é um apoio para o seu preparo, não substitui a sua oração nem o seu estudo. Confira sempre o conteúdo com a revista e com a Bíblia. Se ficar alguma dúvida, pergunte ao Assistente dentro da própria aula.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap faq">
+    <span class="kicker">Perguntas frequentes</span>
+    <h2 class="titulo-secao">Antes de começar</h2>
+    <details><summary>Preciso entender de tecnologia?</summary><p>Não. Se você usa WhatsApp, consegue usar o TEACHER EBD. Funciona no navegador do celular e do computador, sem instalar nada.</p></details>
+    <details><summary>Funciona com a lição que eu já uso?</summary><p>Sim. Você envia o PDF ou o Word da lição, ou cola o texto. Use a revista que você comprou: o texto serve só para preparar a sua aula e não aparece para outros professores.</p></details>
+    <details><summary>Posso confiar no que o app escreve?</summary><p>O conteúdo é preparado com inteligência artificial seguindo a linha que você escolhe (pentecostal clássica ou evangélica geral). Como qualquer apoio, pode errar: revise sempre com a Bíblia e a revista antes de ensinar.</p></details>
+    <details><summary>Quanto custa?</summary><p>Nesta fase de testes você usa sem pagar nada e sem cadastrar cartão.</p></details>
+    <details><summary>Como crio a minha conta?</summary><p>Toque em Experimente grátis e preencha nome, igreja, e-mail e senha. Nesta fase o cadastro pede o código de convite da sua igreja e o responsável libera o acesso.</p></details>
+    <details><summary>O que acontece com os meus dados?</summary><p>Guardamos seu nome, e-mail, igreja e as aulas que você prepara. Não coloque nomes nem dados de alunos. Você pode baixar seus dados ou excluir a conta quando quiser. Leia a <a class="link" href="privacidade.html">Política de Privacidade</a>.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Neste domingo, chegue na classe preparado.</h2>
+    <p>Coloque a próxima lição e veja a aula ficar pronta.</p>
+    <div class="acoes">
+      <a class="btn btn-ouro" href="index.html#criar">Experimente grátis</a>
+      <span class="entrar">Já tenho conta: <a class="link" href="index.html#entrar">Entrar</a></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="rodape">
+  <div class="wrap">
+    <span>TEACHER EBD · Assistente de preparação de aulas da Escola Bíblica Dominical</span>
+    <span><a href="index.html#criar">Criar conta</a> · <a href="index.html#entrar">Entrar</a> · <a href="privacidade.html">Privacidade</a></span>
+  </div>
+</footer>
+</body>
+</html>
