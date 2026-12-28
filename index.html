@@ -180,6 +180,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
 <nav class="nav hidden" id="nav"><div class="wrap">
   <button data-v="preparar" class="on">📚 Preparar aula</button>
   <button data-v="minhas">📁 Minhas aulas</button>
+  <button data-v="turmas">🧑‍🏫 Minhas turmas</button>
   <button data-v="sala">👥 Sala dos Professores</button>
   <button data-v="admin" id="navAdmin" class="hidden">⚙️ Professores</button>
   <span class="who"><span id="whoName"></span><button id="btnConta">Minha conta</button><button id="btnSair">Sair</button></span>
@@ -204,7 +205,7 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
       <div><label>Editora</label><input type="text" id="editora" placeholder="Ex.: CPAD"></div>
       <div><label>Ano</label><input type="number" id="ano" placeholder="2026"></div>
       <div><label>Trimestre</label><select id="trimestre"><option>1º trimestre</option><option>2º trimestre</option><option>3º trimestre</option><option selected>4º trimestre</option></select></div>
-      <div><label>Classe</label><select id="classe"><option>Adultos</option><option>Jovens</option><option>Adolescentes</option><option>Juniores</option><option>Crianças</option><option>Discipulado / Novos convertidos</option></select></div>
+      <div><label>Classe</label><select id="classe"><option>Adultos</option><option>Jovens</option><option>Adolescentes</option><option>Pré-adolescentes</option><option>Juniores</option><option>Primários</option><option>Maternal</option><option>Discipulado / Novos convertidos</option><option value="Crianças">Crianças (geral)</option></select></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
       <div>
@@ -298,6 +299,8 @@ table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;te
     <div id="minhasList"></div>
   </div>
 </div>
+
+<div id="viewTurmas" class="hidden"></div>
 
 <div id="viewAdmin" class="hidden">
   <div class="card">
@@ -507,6 +510,7 @@ function showView(v){
   $("#viewSala").classList.toggle("hidden",v!=="sala");
   $("#viewAdmin").classList.toggle("hidden",v!=="admin");
   $("#viewMinhas").classList.toggle("hidden",v!=="minhas");
+  $("#viewTurmas").classList.toggle("hidden",v!=="turmas");if(window.TEBD_onView)window.TEBD_onView(v);
   if(v==="minhas")loadMinhas();
   if(v==="sala")loadFeed(true);
   if(v==="admin"){loadAdmin();loadChaves();$("#kNova").innerHTML=""}
@@ -730,12 +734,14 @@ Duração da aula: ${$("#duracao").value} minutos
 Profundidade: ${$("#nivel").value}
 Linha teológica do professor: ${$("#linha").value}
 Perfil da turma: ${$("#perfil").value||"não informado"}
-
+${window.TEBD_ctxExtra?window.TEBD_ctxExtra():""}
 REGRAS
 - Você é um assistente de preparação de aulas para professores da Escola Bíblica Dominical (EBD).
 - A revista é a fonte principal: respeite o tema, os tópicos e o ensino dela. Complemente, não contradiga.
 - Distinga com clareza o que é texto bíblico, contexto histórico e interpretação teológica. Quando houver mais de uma posição séria, apresente com respeito e transparência.
 - Não invente fatos, datas, descobertas ou citações. Se algo for incerto ou debatido, diga "(data aproximada)" ou "(debatido)".
+- Não cite autores, livros, páginas ou estudos pelo nome. Ao falar de uma interpretação, diga de qual tradição ela vem (ex.: pentecostal, reformada), sem inventar fonte.
+- Use referências bíblicas no formato "Livro capítulo.versículo" (ex.: João 3.16) e só cite versículos que existem.
 - Não transcreva longos trechos da Bíblia: cite a referência e, no máximo, um versículo curto.
 - Aplicações devem respeitar o sentido original do texto, sem interpretações forçadas.
 - Linguagem: português do Brasil, adequada à classe e à profundidade escolhidas.
@@ -809,13 +815,14 @@ async function ask(key){
 const TABS=[
  ["roteiro","📋 Roteiro","A"],["contexto","🏛️ Contexto","A"],["escrituras","📖 Escrituras","B"],["atlas","🗺️ Atlas","D"],
  ["tempo","⏳ Linha do tempo","D"],["cultura","🏺 Cultura","D"],["aplicacao","💡 Aplicação","C"],["perguntas","❓ Perguntas","C"],
- ["slides","🖥️ Slides","S"],["chat","💬 Assistente",null]
+ ["slides","🖥️ Slides","S"],["simulador","🎯 Simulador",null],["chat","💬 Assistente",null]
 ];
 function buildTabs(){
   $("#tabs").innerHTML=TABS.map(([id,l,k],i)=>`<button class="tab${i===0?" on":""}" data-t="${id}">${l}${k?`<span class="dot load" data-k="${k}"></span>`:""}</button>`).join("");
   $("#panels").innerHTML=TABS.map(([id],i)=>`<div class="card panel${i===0?" on":""}" id="p-${id}"><div class="loading"><div class="spinner"></div>Preparando…</div></div>`).join("");
   $("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.t))};
   renderChat();
+  if(window.TEBD_renderSimulador)window.TEBD_renderSimulador($("#p-simulador"));else $("#p-simulador").innerHTML="";
 }
 function setDot(k,state){document.querySelectorAll(`.dot[data-k="${k}"]`).forEach(d=>d.className="dot "+state)}
 
@@ -884,6 +891,7 @@ $("#gerar").onclick=async()=>{
 function list(a){a=arr(a);return a.length?`<ul class="clean">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
 function render(k){
   renderCore(k);
+  if(window.TEBD_refs)TABS.filter(t=>t[2]===k).forEach(([id])=>window.TEBD_refs($("#p-"+id)));
   TABS.filter(t=>t[2]===k).forEach(([id])=>decorate(id,k));
 }
 function renderCore(k){
@@ -915,10 +923,10 @@ function renderCore(k){
     $("#p-escrituras").innerHTML=`<h2>Explorador das Escrituras</h2><p class="muted">Leia o texto completo na sua Bíblia. Aqui estão a explicação, as palavras no original e as ligações com outras passagens.</p>
       ${arr(d.passagens).map(p=>`<div class="qa" style="padding:16px">
         <h3 style="color:var(--brand)">${esc(p.ref)}</h3><p>${esc(p.resumo)}</p>
-        ${arr(p.versiculos).length?`<b>Versículo por versículo</b>${arr(p.versiculos).map(v=>`<p style="margin:6px 0"><span class="pill">v. ${esc(v.v)}</span> ${esc(v.explicacao)}</p>`).join("")}`:""}
+        ${arr(p.versiculos).length?`<b>📖 Texto bíblico — versículo por versículo</b>${arr(p.versiculos).map(v=>`<p style="margin:6px 0"><span class="pill">v. ${esc(v.v)}</span> ${esc(v.explicacao)}</p>`).join("")}`:""}
         ${arr(p.palavras_originais).length?`<div style="margin-top:10px"><b>Palavras no original</b><br>${arr(p.palavras_originais).map(w=>`<span class="word"><b>${esc(w.palavra)}</b> — <i>${esc(w.original)}</i> (${esc(w.lingua)})<br><span class="muted">${esc(w.significado)}</span></span>`).join("")}</div>`:""}
         ${arr(p.referencias_cruzadas).length?`<div style="margin-top:10px"><b>Referências cruzadas</b>${list(p.referencias_cruzadas)}</div>`:""}
-        ${arr(p.interpretacoes).length?`<div style="margin-top:10px"><b>Interpretações teológicas</b>${arr(p.interpretacoes).map(x=>`<div class="box"><b>${esc(x.visao)}</b><br>${esc(x.explicacao)}</div>`).join("")}</div>`:""}
+        ${arr(p.interpretacoes).length?`<div style="margin-top:10px"><b>🧭 Interpretação — visões teológicas</b>${arr(p.interpretacoes).map(x=>`<div class="box"><b>${esc(x.visao)}</b><br>${esc(x.explicacao)}</div>`).join("")}</div>`:""}
       </div>`).join("")}`;
   }
   if(k==="D"){
@@ -935,7 +943,7 @@ function renderCore(k){
   }
   if(k==="C"){
     const d=data.C;
-    $("#p-aplicacao").innerHTML=`<h2>Aplicação aos dias atuais</h2>
+    $("#p-aplicacao").innerHTML=`<h2>🌱 Aplicação aos dias atuais</h2>
       ${arr(d.aplicacoes).map(a=>`<div class="qa"><span class="pill">${esc(a.tema)}</span><div>${esc(a.aplicacao)}</div>${a.cuidado?`<div class="muted" style="margin-top:4px">⚠️ ${esc(a.cuidado)}</div>`:""}</div>`).join("")}
       <h3 class="sec-title">Conclusão</h3><div class="box">${esc(d.conclusao)}</div>
       <h3 class="sec-title">Desafio da semana</h3><div class="box">${esc(d.desafio)}</div>`;
@@ -947,6 +955,7 @@ function renderCore(k){
       ${cs.titulo?`<h3 class="sec-title">Estudo de caso: ${esc(cs.titulo)}</h3><div class="box">${esc(cs.situacao)}</div>${list(cs.perguntas)}`:""}
       ${dn.nome?`<h3 class="sec-title">Dinâmica: ${esc(dn.nome)}</h3><div class="qa"><p><b>Objetivo:</b> ${esc(dn.objetivo)}</p><p><b>Material:</b> ${esc(dn.material)}</p><p><b>Tempo:</b> ${esc(dn.tempo)}</p><p><b>Como fazer:</b> ${esc(dn.como_fazer)}</p></div>`:""}
       <h3 class="sec-title">Questionário de revisão</h3>
+      <div class="box">📲 <b>Quiz da semana:</b> mande estas perguntas para a turma responder pelo celular. <button class="btn sm" type="button" onclick="window.TEBD_quiz&&window.TEBD_quiz()">Criar quiz da semana</button></div>
       ${arr(d.revisao).map((x,i)=>`<div class="qa"><b>${i+1}. ${esc(x.p)}</b>${arr(x.opcoes).map((o,j)=>`<div>${"abcd"[j]}) ${esc(o)}</div>`).join("")}<details><summary>Ver resposta</summary>Letra ${"abcd"[+x.correta]||"?"}</details></div>`).join("")}`;
   }
   if(k==="S"){
@@ -991,7 +1000,7 @@ let cur=0;
 function showSlide(){
   const S=arr(data.S&&data.S.slides);if(!S.length)return;
   cur=Math.max(0,Math.min(S.length-1,cur));const s=S[cur];
-  $("#slide").innerHTML=`<h2>${esc(s.titulo)}</h2><ul>${arr(s.pontos).map(p=>`<li>${esc(p)}</li>`).join("")}</ul>${s.ref?`<div class="ref">${esc(s.ref)}</div>`:""}`;
+  $("#slide").innerHTML=`<h2>${esc(s.titulo)}</h2><ul>${arr(s.pontos).map(p=>`<li>${esc(p)}</li>`).join("")}</ul>${s.ref&&!(window.TEBD_refInvalida&&window.TEBD_refInvalida(s.ref))?`<div class="ref">${esc(s.ref)}</div>`:""}`;
   $("#pnote").textContent=s.nota?"Nota: "+s.nota:"";$("#pNum").textContent=`${cur+1} / ${S.length}`;
 }
 window.__present=i=>{if(!data.S||!arr(data.S.slides).length){toast("Os slides ainda não foram gerados");return}cur=i||0;$("#presenter").classList.add("on");showSlide();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
@@ -1199,7 +1208,7 @@ async function salvarAgora(){
     const aula={A:data.A,B:data.B,C:data.C,S:data.S,D:data.D,N:(data.N&&!Array.isArray(data.N))?data.N:{}};if(data.G)aula.G=data.G;
     const T=fonteParaSalvar();if(T)aula.T=T;
     const j=await api("aula_salvar",{id:currentAulaId||0,titulo:(data.A&&data.A.titulo)||"Aula sem título",aula});
-    currentAulaId=j.id;$("#saveState").textContent="💾 Salvo em Minhas aulas";
+    currentAulaId=j.id;$("#saveState").textContent="💾 Salvo em Minhas aulas";if(window.TEBD_onSalvo)window.TEBD_onSalvo(j.id,data);
   }catch(e){$("#saveState").textContent="⚠️ Não salvou: "+e.message}
 }
 async function loadMinhas(){
@@ -1259,6 +1268,10 @@ $("#formChave").onsubmit=async e=>{
   }catch(err){toast(err.message)}
 };
 
+// ---------- PONTE PARA OS MÓDULOS (js/turma.js, js/biblia.js) ----------
+window.TEBD={api,toast,modal,esc,arr,parseJSON,callAI,ctx,showView,me:()=>me,data:()=>data,aulaId:()=>currentAulaId,
+  setPerfil:o=>{["classe","duracao","nivel","linha","perfil"].forEach(id=>{const el=$("#"+id);if(o[id]!=null&&o[id]!==""&&el)el.value=o[id]})}};
+
 // ---------- COPIAR ----------
 $("#copyAll").onclick=async()=>{
   const A=data.A||{},B=data.B||{},C=data.C||{};const L=[];
@@ -1278,5 +1291,8 @@ $("#copyAll").onclick=async()=>{
 };
 })();
 </script>
+<script src="js/biblia.js"></script>
+<script src="js/turma.js"></script>
+<script src="js/turma-quiz.js"></script>
 </body>
 </html>

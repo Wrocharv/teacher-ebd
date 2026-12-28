@@ -24,6 +24,8 @@ function testeConfig() {
             'chat'     => max(0, (int)($extras['chat'] ?? 10)),     // perguntas ao Assistente (conta inteira)
             'melhorar' => max(0, (int)($extras['melhorar'] ?? 6)),  // "Melhorar com IA"
             'licoes'   => max(0, (int)($extras['licoes'] ?? 6)),    // achar as lições na revista
+            'simulador'=> max(0, (int)($extras['simulador'] ?? 6)), // simulador de perguntas difíceis
+            'duvidas'  => max(0, (int)($extras['duvidas'] ?? 3)),   // organizar dúvidas do quiz com IA
         ],
     ];
 }
@@ -107,7 +109,9 @@ function testeReservar($pdo, $u, $tipo, $ref) {
         if ((int)$q->fetchColumn() >= $max) {
             $msg = ['chat' => 'As perguntas ao Assistente do teste grátis acabaram. Em breve o TEACHER EBD terá assinatura para continuar.',
                     'melhorar' => 'O "Melhorar com IA" do teste grátis acabou. Em breve o TEACHER EBD terá assinatura para continuar.',
-                    'licoes' => 'A busca automática de lições do teste grátis acabou. Escolha a lição na lista ou cole o texto da lição.'];
+                    'licoes' => 'A busca automática de lições do teste grátis acabou. Escolha a lição na lista ou cole o texto da lição.',
+                    'simulador' => 'O simulador de perguntas do teste grátis acabou. Em breve o TEACHER EBD terá assinatura para continuar.',
+                    'duvidas' => 'Organizar dúvidas com IA acabou no teste grátis. Você continua vendo as respostas no painel.'];
             erro(402, $msg[$tipo] ?? TESTE_FIM);
         }
         $pdo->prepare('INSERT INTO teste_extras(usuario_id, tipo, pendentes) VALUES(?,?,1)

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4ea8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Quiz da EBD — TEACHER EBD</title>
+<style>
+:root{--brand:#1d4ea8;--brand2:#2a62c9;--bg:#f6f2ea;--card:#fffdf8;--ink:#1f2a37;--muted:#6b7280;--line:#e6dfd2;--soft:#e3ebf9;--gold:#b8892d;--deep:#0b1d42;--ok:#2f7a4f;--okbg:#e8f3ec;--err:#8a1c1c;--errbg:#fde8e8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.5}
+header{background:var(--brand);color:#fff;padding:18px 16px}
+.wrap{max-width:640px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:10px;background:var(--gold);color:var(--deep);display:grid;place-items:center;font-weight:800;font-size:18px;flex:0 0 auto}
+.hd h1{font-size:1.2rem;margin:0}
+.hd p{margin:2px 0 0;opacity:.88;font-size:.85rem}
+main{padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{color:var(--brand);font-size:1.25rem;margin:0 0 10px}
+.aviso{background:#fff8e6;border-left:4px solid var(--gold);padding:12px 14px;border-radius:10px;font-size:.92rem;margin:0 0 16px}
+.aviso p{margin:0 0 8px}.aviso p:last-child{margin:0}
+.aviso a{color:var(--brand);font-weight:600}
+.q{margin:0 0 20px}
+.q .qt{font-weight:700;margin:0 0 10px}
+.opt{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:8px 0;background:#fff;cursor:pointer;min-height:54px}
+.opt:hover{border-color:var(--brand2)}
+.opt.sel{border-color:var(--brand);background:var(--soft)}
+.opt input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--brand);margin:0}
+.opt .ol{flex:1}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--err);background:var(--errbg)}
+.opt .tag{font-size:.78rem;font-weight:700;padding:2px 8px;border-radius:99px}
+.opt.ok .tag{background:var(--ok);color:#fff}
+.opt.bad .tag{background:var(--err);color:#fff}
+label{display:block;font-weight:600;font-size:.92rem;margin:0 0 6px}
+textarea,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.hint{color:var(--muted);font-size:.82rem;margin:4px 0 0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font:inherit;font-weight:700;font-size:1.05rem;background:var(--brand);color:#fff;cursor:pointer}
+.btn:hover{background:var(--brand2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted);font-size:.9rem}
+.err{background:var(--errbg);color:var(--err);padding:14px;border-radius:10px}
+.big{font-size:1.5rem;font-weight:800;color:var(--brand);margin:0 0 6px}
+.score{text-align:center;padding:10px 0 4px}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 16px 34px}
+footer a{color:var(--brand)}
+</style>
+</head>
+<body>
+<header><div class="wrap hd">
+  <div class="logo">EBD</div>
+  <div><h1>Quiz da semana</h1><p>Sua classe da Escola Bíblica Dominical</p></div>
+</div></header>
+<main class="wrap"><div id="app"><div class="card"><div class="muted">Carregando o quiz…</div></div></div></main>
+<footer class="wrap">TEACHER EBD — quiz da sua classe da EBD. Não pedimos seu nome, telefone ou e-mail. · <a href="privacidade.html">Privacidade</a></footer>
+<script>
+(function(){
+  var app=document.getElementById("app");
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+  function code(){var m=new URLSearchParams(location.search);return (m.get("c")||"").trim();}
+  function aparelho(){
+    try{var k=localStorage.getItem("tebd_aparelho");if(k&&/^[a-f0-9]{32}$/.test(k))return k;}catch(e){}
+    var a=new Uint8Array(16);
+    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+    else for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256);
+    var h=Array.prototype.map.call(a,function(b){return ("0"+b.toString(16)).slice(-2);}).join("");
+    try{localStorage.setItem("tebd_aparelho",h);}catch(e){}
+    return h;
+  }
+  async function post(acao,body){
+    var r=await fetch("api.php?acao="+acao,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    var j={};try{j=await r.json();}catch(e){}
+    return {status:r.status,j:j};
+  }
+  function telaErro(msg){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div></div>';}
+  function cartao(inner){app.innerHTML='<div class="card">'+inner+'</div>';}
+
+  // Aviso de privacidade (texto jurídico) — mostrado antes das perguntas.
+  var AVISO='<div class="aviso">'
+    +'<p>Quiz da Escola Bíblica Dominical. Você responde sem se cadastrar. Não escreva seu nome completo, telefone ou endereço — só o apelido (pode deixar "Anônimo"). Só o seu professor vê as respostas, e elas somem depois de um tempo.</p>'
+    +'<p>Tem menos de 18 anos? Responda com a autorização de um responsável. Ao enviar, você concorda com o uso das respostas para a aula (<a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>).</p>'
+    +'</div>';
+
+  async function carregar(){
+    var c=code();
+    if(!c){telaErro("Link sem código. Peça ao seu professor o link completo do quiz.");return;}
+    var res;
+    try{res=await post("quiz_publico",{c:c});}
+    catch(e){telaErro("Sem conexão. Verifique a internet e tente de novo.");return;}
+    if(res.status===404){telaErro("Quiz não encontrado. Confira o link que o professor mandou.");return;}
+    if(res.status===429){telaErro("Muitos acessos agora. Espere um pouquinho e recarregue a página.");return;}
+    if(res.status!==200){telaErro((res.j&&res.j.error)||"Não consegui abrir o quiz. Tente de novo.");return;}
+    var q=res.j;
+    if(!q.aberto){cartao('<div class="big">Quiz encerrado</div><p>Este quiz já foi encerrado pelo seu professor. Obrigado pelo interesse!</p>');return;}
+    render(c,q);
+  }
+
+  function render(c,q){
+    var perguntas=Array.isArray(q.perguntas)?q.perguntas:[];
+    var resp=perguntas.map(function(){return null;});
+    var letras="ABCDE";
+    var html=AVISO+'<div class="card"><h2>'+esc(q.titulo||"Quiz da semana")+'</h2>';
+    html+=perguntas.map(function(p,i){
+      var ops=(Array.isArray(p.opcoes)?p.opcoes:[]).map(function(o,j){
+        return '<label class="opt" data-q="'+i+'" data-o="'+j+'"><input type="radio" name="q'+i+'" value="'+j+'"><span class="ol"><b>'+letras[j]+')</b> '+esc(o)+'</span></label>';
+      }).join("");
+      return '<div class="q" id="q'+i+'"><div class="qt">'+(i+1)+'. '+esc(p.p)+'</div>'+ops+'</div>';
+    }).join("");
+    html+='<div class="q"><label>Sua dúvida ou o que ficou difícil (opcional)</label>'
+      +'<textarea id="aberta" maxlength="300" placeholder="'+esc(q.aberta||"")+'"></textarea>'
+      +'<p class="hint">Não escreva seu nome, o nome de colegas, telefone ou endereço.</p></div>';
+    html+='<div class="q"><label>Seu apelido (opcional — pode deixar em branco)</label>'
+      +'<input type="text" id="apelido" maxlength="24" placeholder="Ex.: Leão de Judá, Estrela, Anônimo"></div>';
+    html+='<button class="btn" id="enviar" disabled>Responder todas para enviar</button>'
+      +'<p id="emsg" class="err" style="display:none"></p></div>';
+    app.innerHTML=html;
+
+    var btn=document.getElementById("enviar");
+    function atualiza(){
+      var faltam=resp.filter(function(x){return x===null;}).length;
+      btn.disabled=faltam>0;
+      btn.textContent=faltam>0?("Responda todas ("+(perguntas.length-faltam)+"/"+perguntas.length+")"):"Enviar minhas respostas";
+    }
+    app.querySelectorAll(".opt").forEach(function(l){
+      l.addEventListener("click",function(){
+        var qi=+l.getAttribute("data-q"),oi=+l.getAttribute("data-o");
+        resp[qi]=oi;
+        app.querySelectorAll('.opt[data-q="'+qi+'"]').forEach(function(x){x.classList.toggle("sel",x===l);});
+        l.querySelector("input").checked=true;
+        atualiza();
+      });
+    });
+    atualiza();
+
+    btn.onclick=async function(){
+      if(resp.some(function(x){return x===null;}))return;
+      btn.disabled=true;btn.textContent="Enviando…";
+      var emsg=document.getElementById("emsg");emsg.style.display="none";
+      var body={c:c,aparelho:aparelho(),apelido:(document.getElementById("apelido").value||"").trim(),respostas:resp,aberta:(document.getElementById("aberta").value||"").trim()};
+      var res;
+      try{res=await post("quiz_responder",body);}
+      catch(e){emsg.style.display="block";emsg.textContent="Sem conexão. Tente de novo.";btn.disabled=false;btn.textContent="Enviar minhas respostas";return;}
+      if(res.status===200){resultado(q,res.j,resp.slice());return;}
+      if(res.status===409){cartao('<div class="big">Você já respondeu</div><p>Este aparelho já respondeu este quiz. Obrigado! Bom estudo da Palavra.</p>');return;}
+      if(res.status===410){cartao('<div class="big">Quiz encerrado</div><p>Este quiz já foi encerrado pelo seu professor. Obrigado!</p>');return;}
+      if(res.status===404){telaErro("Quiz não encontrado. Confira o link que o professor mandou.");return;}
+      emsg.style.display="block";
+      emsg.textContent=(res.j&&res.j.error)||"Não consegui enviar. Tente de novo.";
+      btn.disabled=false;btn.textContent="Enviar minhas respostas";
+    };
+  }
+
+  function resultado(q,r,minhas){
+    var perguntas=Array.isArray(q.perguntas)?q.perguntas:[];
+    var cor=Array.isArray(r.correcao)?r.correcao:[];
+    minhas=minhas||[];
+    var letras="ABCDE";
+    var html='<div class="card"><div class="score"><div class="big">Você acertou '+(+r.acertos||0)+' de '+(+r.total||perguntas.length)+'</div>'
+      +'<p class="muted">Veja abaixo as respostas certas.</p></div></div>';
+    html+='<div class="card">'+perguntas.map(function(p,i){
+      var certa=cor[i]?+cor[i].correta:-1;
+      var minha=(minhas[i]==null)?-1:+minhas[i];
+      var acertou=cor[i]?!!cor[i].acertou:(minha===certa);
+      var ops=(Array.isArray(p.opcoes)?p.opcoes:[]).map(function(o,j){
+        var cls="opt",tag="";
+        if(j===certa){cls+=" ok";tag='<span class="tag">certa</span>';}
+        else if(j===minha){cls+=" bad";tag='<span class="tag">sua resposta</span>';}
+        return '<div class="'+cls+'"><span class="ol"><b>'+letras[j]+')</b> '+esc(o)+'</span>'+tag+'</div>';
+      }).join("");
+      var marca=acertou?'<span style="color:var(--ok);font-weight:700">✔ você acertou</span>':'<span style="color:var(--err);font-weight:700">✗ você errou</span>';
+      return '<div class="q"><div class="qt">'+(i+1)+'. '+esc(p.p)+' — '+marca+'</div>'+ops+'</div>';
+    }).join("")+'<p style="font-weight:700;color:var(--brand);text-align:center;margin:10px 0 0">Obrigado! Bom estudo da Palavra. 📖</p></div>';
+    app.innerHTML=html;
+    window.scrollTo(0,0);
+  }
+
+  carregar();
+})();
+</script>
+</body>
+</html>

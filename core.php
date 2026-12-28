@@ -40,6 +40,8 @@ function erro($status, $msg) { throw new ApiErro($status, $msg); }
 require_once __DIR__ . '/seguranca.php';
 require_once __DIR__ . '/ia.php';
 require_once __DIR__ . '/teste.php';
+require_once __DIR__ . '/turmas.php';
+require_once __DIR__ . '/quiz.php';
 function agora() { return gmdate('Y-m-d\TH:i:s\Z'); }
 function txt($v, $max) {
     $v = is_string($v) ? trim($v) : '';
@@ -92,6 +94,7 @@ function db() {
     ");
     migrarBanco($pdo);
     testeMigrar($pdo);
+    turmaMigrar($pdo);
     return $pdo;
 }
 
@@ -544,7 +547,8 @@ case 'conta_exportar': {
         'publicacoes' => $q('SELECT id, licao, tipo, titulo, texto, criado FROM posts WHERE usuario_id = ?'),
         'comentarios' => $q('SELECT id, post_id, texto, criado FROM comentarios WHERE usuario_id = ?'),
         'aulas' => $aulas,
-        'uso_ia' => $q('SELECT dia, n AS pedidos FROM uso WHERE usuario_id = ?')];
+        'uso_ia' => $q('SELECT dia, n AS pedidos FROM uso WHERE usuario_id = ?'),
+        'turmas' => $q('SELECT id, nome, classe, faixa_etaria, nivel, qtd_alunos, duracao, linha, observacoes, criado FROM turmas WHERE usuario_id = ?')];
 }
 
 case 'conta_excluir': {
@@ -566,6 +570,7 @@ case 'conta_excluir': {
             SELECT dia, 0, n, tok_in, tok_out, falhas FROM uso WHERE usuario_id = ? AND true
             ON CONFLICT(dia, usuario_id) DO UPDATE SET n = n + excluded.n, tok_in = tok_in + excluded.tok_in,
             tok_out = tok_out + excluded.tok_out, falhas = falhas + excluded.falhas')->execute([$id]);
+        turmaExcluirDoUsuario($pdo, $id);   // turmas, quizzes, respostas e dúvidas
         foreach (['comentarios', 'curtidas', 'posts', 'aulas', 'sessoes', 'api_chaves', 'uso', 'teste_aulas', 'teste_extras'] as $t) {
             $pdo->prepare("DELETE FROM $t WHERE usuario_id = ?")->execute([$id]);
         }
@@ -603,6 +608,8 @@ case 'chave_revogar': {
 }
 
 default:
+    $r = executarTurma($acao, $in);   // turmas, quiz e memória (turmas.php e quiz.php)
+    if ($r !== null) return $r;
     erro(400, 'Ação desconhecida.');
 }
 }
